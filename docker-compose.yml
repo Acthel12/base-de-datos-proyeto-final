@@ -1,0 +1,59 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: prestamos_mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: sistema_prestamos
+      TZ: America/Caracas
+      LANG: C.UTF-8
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Todo archivo .sql aquí se ejecuta automáticamente en orden alfabético al crear el contenedor
+      - ./sql:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  web:
+    build: .
+    container_name: prestamos_backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: sistema_prestamos
+      # Clave para firmar la cookie de sesión. Cambiar en producción.
+      SECRET_KEY: dev-secret-key-sistema-prestamos
+    volumes:
+      # Sincroniza cambios en tu código Python o HTML sin tener que reconstruir la imagen
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: prestamos_pma
+    restart: unless-stopped
+    ports:
+      - "8888:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: rootpassword
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

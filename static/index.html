@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0e11" />
+  <title>Nexo — Préstamos P2P</title>
+  <link rel="icon" type="image/jpeg" href="/static/assets/logo-256.jpg" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="auth-pending">
+
+<!-- ======================================================================== -->
+<!-- LOGIN                                                                    -->
+<!-- ======================================================================== -->
+<div id="loginScreen" class="login-screen">
+  <aside class="login-brand">
+    <div class="brand brand-lg">
+      <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="Nexo" />
+      <div class="brand-text">
+        <h1>Nexo</h1>
+        <span>Préstamos P2P</span>
+      </div>
+    </div>
+
+    <h2>Tu capital,<br /><span>en movimiento.</span></h2>
+    <p>
+      Conectamos personas que necesitan financiamiento con inversionistas que
+      buscan rendimiento. Simple, transparente y en un solo lugar.
+    </p>
+
+    <ul class="login-features">
+      <li><span class="feature-dot">✓</span> Solicita un préstamo en minutos</li>
+      <li><span class="feature-dot">✓</span> Invierte desde cualquier monto</li>
+      <li><span class="feature-dot">✓</span> Pagos y rendimientos automatizados</li>
+    </ul>
+
+    <div class="login-footer">© 2026 Nexo · Plataforma de préstamos entre personas</div>
+  </aside>
+
+  <div class="login-panel">
+    <form id="loginForm" class="login-card" onsubmit="iniciarSesion(event)">
+      <span class="eyebrow">Acceso seguro</span>
+      <h1>Bienvenido de nuevo</h1>
+      <p class="login-subtitle">Ingresa tus datos para continuar.</p>
+
+      <label for="loginUsuario">Usuario o correo</label>
+      <input type="text" id="loginUsuario" autocomplete="username" placeholder="tu@correo.com" required autofocus />
+
+      <label for="loginPassword">Contraseña</label>
+      <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••" required />
+
+      <div id="loginError" class="login-error" role="alert"></div>
+
+      <button type="submit" id="loginBtn" class="btn btn-primary login-btn">Iniciar sesión</button>
+
+      <details class="demo-access">
+        <summary>Accesos de demostración</summary>
+        <ul>
+          <li><code>juan_sol</code> / <code>juan123</code> — Solicitante</li>
+          <li><code>roand_inv</code> / <code>roand123</code> — Inversionista</li>
+          <li><code>admin_sys</code> / <code>admin123</code> — Administrador</li>
+        </ul>
+      </details>
+
+      <p class="login-legal">Al continuar aceptas los términos y la política de privacidad.</p>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- HEADER                                                                   -->
+<!-- ======================================================================== -->
+<header>
+  <div class="brand">
+    <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="Nexo" />
+    <div class="brand-text">
+      <h1>Nexo</h1>
+      <span>Préstamos P2P</span>
+    </div>
+  </div>
+
+  <div class="user-bar">
+    <div class="user-info">
+      <div class="avatar" id="avatarUsuario">—</div>
+      <div>
+        <span id="usuarioHeader" class="usuario-chip">—</span>
+        <span id="usuarioRol" class="usuario-rol">Sin sesión</span>
+      </div>
+    </div>
+    <span class="saldo-pill" id="saldoHeader">$0.00</span>
+    <button type="button" class="btn btn-logout btn-sm" onclick="cerrarSesion()">Salir</button>
+  </div>
+</header>
+
+<nav hidden>
+  <button id="navBilletera" data-tab="tab-billetera" class="active" onclick="abrirTab('tab-billetera', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 9.5h19"/><circle cx="17" cy="14.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+    Billetera
+  </button>
+  <button id="navSolicitudes" data-tab="tab-solicitudes" onclick="abrirTab('tab-solicitudes', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2.5h9l4 4V21a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 21V4a1.5 1.5 0 0 1 1-1.5Z"/><path d="M14.5 2.5V7H19M8.5 12h7M8.5 16h5"/></svg>
+    Solicitudes
+  </button>
+  <button id="navPagos" data-tab="tab-pagos" onclick="abrirTab('tab-pagos', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="M2.5 9h19M6.5 15h4"/></svg>
+    Pagos
+  </button>
+  <button id="navHistoriales" data-tab="tab-historiales" onclick="abrirTab('tab-historiales', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.4 2"/></svg>
+    Historial
+  </button>
+  <button id="navReportes" data-tab="tab-reportes" onclick="abrirTab('tab-reportes', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+    Reportes
+  </button>
+</nav>
+
+<main>
+  <div id="alertaGlobal" class="alert"></div>
+
+  <!-- ====================================================================== -->
+  <!-- BILLETERA                                                              -->
+  <!-- ====================================================================== -->
+  <section id="tab-billetera" class="tab-panel active" hidden>
+    <div class="wallet-hero">
+      <div>
+        <span class="hero-label">Saldo disponible</span>
+        <div class="hero-balance" id="saldoHero">$0.00</div>
+        <span class="hero-meta">Billetera digital · USD</span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#recargaCard">Recargar saldo</a>
+        <button class="btn btn-outline" onclick="cargarMovimientos()">Actualizar</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card" id="recargaCard">
+        <h2>Recargar saldo</h2>
+        <p class="card-note">Acredita fondos a tu billetera desde un método de pago registrado.</p>
+        <div class="form-row">
+          <div>
+            <label>Método de pago</label>
+            <select id="recargaMetodo"></select>
+          </div>
+          <div>
+            <label>Monto</label>
+            <input type="number" id="recargaMonto" step="0.01" min="1" placeholder="0.00" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Concepto</label>
+            <input type="text" id="recargaConcepto" value="Recarga de saldo a billetera digital" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="recargarBilletera()">Recargar</button>
+      </div>
+
+      <div class="card">
+        <h2>Filtrar movimientos</h2>
+        <p class="card-note">Consulta tus entradas y salidas por fecha, tipo y monto.</p>
+        <div class="form-row">
+          <div>
+            <label>Efecto</label>
+            <select id="filtroMovEfecto">
+              <option value="">Todos</option>
+              <option value="ENTRADA">Entrada</option>
+              <option value="SALIDA">Salida</option>
+            </select>
+          </div>
+          <div>
+            <label>Monto mínimo</label>
+            <input type="number" id="filtroMovMonto" step="0.01" placeholder="0.00" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Desde</label>
+            <input type="date" id="filtroMovInicio" />
+          </div>
+          <div>
+            <label>Hasta</label>
+            <input type="date" id="filtroMovFin" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-accent" onclick="cargarMovimientos()">Aplicar filtros</button>
+          <button class="btn btn-outline" id="btnVerTodosMov" onclick="cargarMovimientos(true)">Ver todos los usuarios</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Movimientos de billetera</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Actor</th>
+              <th>Operación</th>
+              <th>Efecto</th>
+              <th class="num">Monto</th>
+              <th class="num">Saldo anterior</th>
+              <th class="num">Saldo posterior</th>
+              <th>Concepto</th>
+              <th>Fecha</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tablaMovimientos"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SOLICITUDES                                                            -->
+  <!-- ====================================================================== -->
+  <section id="tab-solicitudes" class="tab-panel">
+    <div class="grid-2">
+      <div class="card" id="cardCrearSolicitud">
+        <h2>Solicitar un préstamo</h2>
+        <p class="card-note">Define el monto y el plazo. La tasa se calcula automáticamente según tu perfil de riesgo.</p>
+        <div class="form-row">
+          <div>
+            <label>Monto solicitado</label>
+            <input type="number" id="solMonto" step="0.01" min="50" placeholder="1000.00" />
+          </div>
+          <div>
+            <label>Plazo (meses)</label>
+            <input type="number" id="solPlazo" min="1" max="36" value="4" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Propósito</label>
+            <input type="text" id="solProposito" placeholder="Capital de trabajo, equipamiento…" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="crearSolicitud()">Enviar solicitud</button>
+      </div>
+
+      <div class="card" id="cardInvertir">
+        <h2>Invertir en una solicitud</h2>
+        <p class="card-note">Elige una solicitud abierta y define cuánto quieres financiar. Tu saldo se reserva al confirmar.</p>
+        <div class="form-row">
+          <div>
+            <label>Solicitud abierta</label>
+            <select id="invSolicitudSelect"></select>
+          </div>
+          <div>
+            <label>Monto a invertir</label>
+            <input type="number" id="invMonto" step="0.01" min="1" placeholder="250.00" />
+          </div>
+        </div>
+        <button class="btn btn-accent" onclick="invertirEnSolicitud()">Confirmar inversión</button>
+      </div>
+    </div>
+
+    <div class="card" id="cardSolicitudesAbiertas">
+      <h2>Solicitudes abiertas</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Solicitante</th>
+              <th>Propósito</th>
+              <th class="num">Solicitado</th>
+              <th class="num">Cubierto</th>
+              <th class="num">Faltante</th>
+              <th class="num">Tasa / Total</th>
+              <th class="num">Inv.</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaPendientes"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- PAGOS                                                                  -->
+  <!-- ====================================================================== -->
+  <section id="tab-pagos" class="tab-panel">
+    <div class="card">
+      <h2>Pagar cuotas</h2>
+      <div class="form-row">
+        <div>
+          <label>Préstamo</label>
+          <select id="pagoSolicitudSelect" onchange="cargarDetallePrestamo()"></select>
+        </div>
+        <div>
+          <label>Monto a pagar</label>
+          <input type="number" id="pagoMonto" step="0.01" min="1" placeholder="150.00" />
+        </div>
+        <div style="display:flex; align-items:flex-end; gap:8px;">
+          <button class="btn btn-primary" onclick="ejecutarPagoCuota()">Pagar</button>
+          <button class="btn btn-outline" onclick="descargarPdfPrestamoActual()">Contrato PDF</button>
+        </div>
+      </div>
+
+      <div id="resumenDetallePrestamo" class="loan-summary"></div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div>
+          <h3>Cronograma de cuotas</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Vencimiento</th>
+                <th class="num">Cuota</th>
+                <th class="num">Pagado</th>
+                <th class="num">Falta</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tablaDetalleCuotas"></tbody>
+          </table>
+        </div>
+        <div>
+          <h3>Inversionistas</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Inversionista</th>
+                <th class="num">Invertido</th>
+                <th class="num">%</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tablaDetalleInversionistas"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- HISTORIAL                                                              -->
+  <!-- ====================================================================== -->
+  <section id="tab-historiales" class="tab-panel">
+    <div class="card">
+      <h2>Filtros</h2>
+      <div class="form-row">
+        <div>
+          <label>Monto mínimo</label>
+          <input type="number" id="histMontoMin" step="0.01" placeholder="0.00" />
+        </div>
+        <div>
+          <label>Desde</label>
+          <input type="date" id="histFechaInicio" />
+        </div>
+        <div>
+          <label>Hasta</label>
+          <input type="date" id="histFechaFin" />
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button class="btn btn-primary" onclick="cargarTodosLosHistoriales()">Aplicar filtros</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="cardHistPrestamos">
+      <h2>Préstamos</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID / Contrato</th>
+              <th>Solicitante</th>
+              <th class="num">Capital</th>
+              <th class="num">Total con interés</th>
+              <th>Plazo</th>
+              <th>Estado</th>
+              <th>Fecha</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tablaHistPrestamos"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="cardHistInversiones">
+      <h2>Inversiones</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Contrato</th>
+              <th>Inversionista</th>
+              <th class="num">Monto invertido</th>
+              <th class="num">% Part.</th>
+              <th class="num">Pagos recibidos</th>
+              <th>Estado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tablaHistInversiones"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card" id="cardHistPagosRealizados">
+        <h2>Pagos realizados</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Contrato</th>
+                <th>Solicitante</th>
+                <th class="num">Pagado</th>
+                <th>Cuotas</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tablaPagosRealizados"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" id="cardHistPagosRecibidos">
+        <h2>Rendimientos</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Fin.</th>
+                <th>Inversionista</th>
+                <th class="num">Bruto</th>
+                <th class="num">Comisión</th>
+                <th class="num">Neto</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tablaPagosRecibidos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- REPORTES                                                               -->
+  <!-- ====================================================================== -->
+  <section id="tab-reportes" class="tab-panel">
+    <div class="card">
+      <h2>Reportes</h2>
+      <p class="card-note">Genera un resumen consolidado de la actividad de la plataforma y expórtalo en PDF.</p>
+      <div class="form-row">
+        <div>
+          <label>Tipo de resumen</label>
+          <select id="repCategoria">
+            <option value="TODOS">Todo (préstamos, inversiones, pagos y comisiones)</option>
+            <option value="PRESTAMO">Solo préstamos desembolsados</option>
+            <option value="INVERSION">Solo inversiones realizadas</option>
+            <option value="PAGO_SOLICITANTE">Solo pagos de cuotas</option>
+            <option value="DISTRIBUCION_Y_COMISION">Solo distribuciones y comisiones</option>
+          </select>
+        </div>
+        <div>
+          <label>Monto mínimo</label>
+          <input type="number" id="repMontoMin" step="0.01" placeholder="0.00" />
+        </div>
+        <div>
+          <label>Desde</label>
+          <input type="date" id="repFechaInicio" />
+        </div>
+        <div>
+          <label>Hasta</label>
+          <input type="date" id="repFechaFin" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="cargarVistaPreviaReporte()">Vista previa</button>
+        <button class="btn btn-outline" onclick="descargarPdfResumen()">Descargar PDF</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table style="margin-top:16px;">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Categoría</th>
+              <th>Contrato</th>
+              <th>Actor</th>
+              <th class="num">Tasa</th>
+              <th class="num">Monto</th>
+              <th class="num">Comisión</th>
+              <th class="num">Neto inv.</th>
+              <th>Fecha</th>
+            </tr>
+          </thead>
+          <tbody id="tablaReportePreview"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

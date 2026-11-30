@@ -1,0 +1,4 @@
+Flask==3.0.3
+Flask-CORS==5.0.0
+PyMySQL==1.1.1
+fpdf2==2.8.1
