@@ -158,11 +158,11 @@ summary:focus-visible,
 .hero-proof p { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
 .hero-proof strong { color: var(--text); font-size: 0.88rem; }
 
-.avatars { display: flex; flex: 0 0 auto; padding-left: 10px; }
+.avatars { display: flex; flex: 0 0 auto; padding-left: 12px; }
 .avatars img {
-  width: 36px;
-  height: 36px;
-  margin-left: -10px;
+  width: 40px;
+  height: 40px;
+  margin-left: -12px;
   border: 2px solid var(--bg);
   border-radius: 50%;
   object-fit: cover;
@@ -207,7 +207,7 @@ summary:focus-visible,
 }
 
 .float-card-top { top: 12%; right: -28px; }
-.float-card-bottom { bottom: 11%; left: -32px; }
+.float-card-bottom { bottom: 7%; left: -40px; }
 
 .float-card small { display: block; color: var(--muted); font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .float-card strong { display: block; margin-top: 2px; font-size: 0.84rem; }
@@ -243,8 +243,8 @@ summary:focus-visible,
   justify-content: center;
   gap: 10px;
   padding: 18px 12px;
-  color: #c9d1dc;
-  font-size: 0.82rem;
+  color: #d5dce6;
+  font-size: 0.86rem;
   font-weight: 600;
   text-align: center;
 }
@@ -290,6 +290,8 @@ summary:focus-visible,
 .role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 
 .role-card {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 22px;
@@ -298,7 +300,8 @@ summary:focus-visible,
 }
 
 .role-card > img { width: 100%; height: 230px; object-fit: cover; background: var(--surface-2); }
-.role-body { padding: 28px; }
+.role-body { display: flex; flex: 1; flex-direction: column; padding: 28px; }
+.role-body > .btn { margin-top: auto; align-self: flex-start; }
 .role-tag { color: var(--primary); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .role-body h3 { margin: 10px 0 10px; font-size: 1.7rem; letter-spacing: -0.035em; }
 .role-body > p { margin: 0 0 20px; color: var(--muted); }
@@ -332,7 +335,7 @@ summary:focus-visible,
 
 /* SPLIT */
 .split { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(40px, 6vw, 84px); }
-.split-image img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid var(--border); border-radius: 26px; background: var(--surface-2); box-shadow: var(--shadow); }
+.split-image img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid var(--border); border-radius: 26px; background: var(--surface-2); box-shadow: var(--shadow); }
 .split-copy > p { margin-bottom: 26px; }
 
 /* FAQ */
@@ -400,7 +403,7 @@ summary:focus-visible,
   .float-card { min-width: 0; padding: 10px 12px; }
   .float-card strong { font-size: 0.76rem; }
   .trust-strip { width: min(100% - 28px, var(--container)); }
-  .trust-strip div { padding: 14px 8px; font-size: 0.74rem; }
+  .trust-strip div { padding: 14px 8px; font-size: 0.78rem; }
   .role-card > img { height: 190px; }
   .role-body { padding: 22px; }
   .steps li { padding: 24px; }
