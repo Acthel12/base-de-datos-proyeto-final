@@ -1,11 +1,12 @@
 import os
+import re
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 import pymysql
 from flask import Flask, jsonify, request, send_file, send_from_directory, session
 from flask.json.provider import DefaultJSONProvider
 from flask_cors import CORS
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import get_connection
 from pdf_generator import (
@@ -85,7 +86,8 @@ def exigir_sesion_en_api():
     """Protege la API: solo login y consulta de sesión quedan públicos."""
     if request.method == "OPTIONS":
         return None
-    if request.path.startswith("/api/") and request.path not in ("/api/login", "/api/sesion"):
+    rutas_publicas = ("/api/login", "/api/sesion", "/api/registro")
+    if request.path.startswith("/api/") and request.path not in rutas_publicas:
         if not sesion_iniciada():
             return jsonify({"ok": False, "error": "Debes iniciar sesión"}), 401
     return None
@@ -172,11 +174,134 @@ def cerrar_sesion():
     return jsonify({"ok": True, "mensaje": "Sesión cerrada correctamente"})
 
 
+def _campo_texto(data, clave, etiqueta, maximo, patron=None):
+    """Valida un campo del registro sin confiar en validación del navegador."""
+    valor = data.get(clave)
+    if not isinstance(valor, str):
+        valor = "" if valor is None else str(valor)
+    valor = valor.strip()
+    if not valor:
+        raise ValueError(f"{etiqueta} es obligatorio")
+    if len(valor) > maximo:
+        raise ValueError(f"{etiqueta} es demasiado largo")
+    if patron and not patron.fullmatch(valor):
+        raise ValueError(f"{etiqueta} no tiene un formato válido")
+    return valor
+
+
+@app.route("/api/registro", methods=["POST"])
+def registrar_usuario():
+    data = request.get_json(silent=True) or {}
+
+    patron_usuario = re.compile(r"[A-Za-z0-9._-]{3,50}")
+    patron_email = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+    patron_telefono = re.compile(r"[0-9+()\-\s]{7,20}")
+    patron_cedula = re.compile(r"[A-Za-z0-9-]{4,25}")
+
+    try:
+        username = _campo_texto(data, "username", "El usuario", 50, patron_usuario)
+        nombres = _campo_texto(data, "nombres", "Los nombres", 100)
+        apellidos = _campo_texto(data, "apellidos", "Los apellidos", 100)
+        telefono = _campo_texto(data, "numero_telefonico", "El teléfono", 20, patron_telefono)
+        email = _campo_texto(data, "email", "El correo", 120, patron_email)
+        cedula = _campo_texto(data, "numero_cedula", "La cédula", 25, patron_cedula)
+        nacionalidad = _campo_texto(data, "nacionalidad", "La nacionalidad", 50)
+        direccion = _campo_texto(data, "direccion", "La dirección", 500)
+
+        rol = _campo_texto(data, "rol", "El tipo de cuenta", 20)
+        if rol not in ("SOLICITANTE", "INVERSIONISTA"):
+            raise ValueError("Selecciona un tipo de cuenta válido")
+
+        password = data.get("password")
+        confirmacion = data.get("confirmar_password")
+        if not isinstance(password, str) or len(password) < 8 or len(password) > 128:
+            raise ValueError("La contraseña debe tener entre 8 y 128 caracteres")
+        if password != confirmacion:
+            raise ValueError("Las contraseñas no coinciden")
+    except ValueError as err:
+        return jsonify({"ok": False, "error": str(err)}), 400
+
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM usuarios WHERE username = %s OR email = %s LIMIT 1",
+                (username, email),
+            )
+            if cur.fetchone():
+                return jsonify({"ok": False, "error": "El usuario o el correo ya está registrado"}), 409
+
+            cur.execute(
+                "SELECT 1 FROM verificaciones WHERE numero_cedula = %s LIMIT 1",
+                (cedula,),
+            )
+            if cur.fetchone():
+                return jsonify({"ok": False, "error": "La cédula ya está registrada"}), 409
+
+        password_hash = generate_password_hash(password, method="pbkdf2:sha256:1000000")
+
+        conn.begin()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO usuarios
+                        (username, nombres, apellidos, numero_telefonico, email,
+                         password_hash, rol, clasificacion_riesgo)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, 'B')
+                    """,
+                    (username, nombres, apellidos, telefono, email, password_hash, rol),
+                )
+                id_usuario = cur.lastrowid
+
+                # La verificación queda pendiente hasta que se carguen los documentos.
+                cur.execute(
+                    """
+                    INSERT INTO verificaciones
+                        (id_usuario, estado_verificacion, numero_cedula, nacionalidad,
+                         direccion, img_documento, img_domicilio, img_biometrico)
+                    VALUES (%s, 'PENDIENTE', %s, %s, %s, '', '', '')
+                    """,
+                    (id_usuario, cedula, nacionalidad, direccion),
+                )
+            conn.commit()
+        except pymysql.err.IntegrityError as err:
+            conn.rollback()
+            if err.args and err.args[0] == 1062:
+                return jsonify({"ok": False, "error": "El usuario, correo o cédula ya está registrado"}), 409
+            return manejar_error_sql(err)
+        except pymysql.MySQLError as err:
+            conn.rollback()
+            return manejar_error_sql(err)
+        except Exception:
+            conn.rollback()
+            raise
+    finally:
+        conn.close()
+
+    session.clear()
+    session.permanent = True
+    session["id_usuario"] = id_usuario
+    session["username"] = username
+    session["rol"] = rol
+
+    return jsonify({
+        "ok": True,
+        "usuario": usuario_actual(),
+        "mensaje": "Cuenta creada. Tu verificación de identidad queda pendiente.",
+    }), 201
+
+
 # ==============================================================================
 # RUTA PRINCIPAL (FRONTEND WEB)
 # ==============================================================================
 @app.route("/")
-def index():
+def landing():
+    return send_from_directory("static", "landing.html")
+
+
+@app.route("/app")
+def aplicacion():
     return send_from_directory("static", "index.html")
 
 

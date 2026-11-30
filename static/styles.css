@@ -592,7 +592,8 @@ body.auth-pending header,
 body.auth-pending nav,
 body.auth-pending main { display: none; }
 
-body:not(.auth-pending) .login-screen { display: none; }
+body:not(.auth-pending) .login-screen,
+.login-screen[hidden] { display: none !important; }
 
 .login-screen {
   min-height: 100vh;
@@ -752,6 +753,16 @@ body:not(.auth-pending) .login-screen { display: none; }
   text-align: center;
 }
 
+.login-back {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.login-back a { color: var(--primary); font-weight: 600; }
+.login-back a:hover { color: var(--primary-light); }
+
 .demo-access {
   margin-top: 20px;
   padding-top: 16px;
@@ -788,6 +799,55 @@ body:not(.auth-pending) .login-screen { display: none; }
 }
 
 /* ==========================================================================
+   Registro
+   ========================================================================== */
+.register-card {
+  max-width: 560px;
+}
+
+.register-card .form-row > div {
+  min-width: 0;
+}
+
+.register-card input,
+.register-card select {
+  margin-bottom: 0;
+}
+
+.register-kyc {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.register-hint {
+  margin: 10px 0 0;
+  color: #5f6b7a;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.login-register {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.link-btn:hover { color: var(--primary-light); }
+.link-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+/* ==========================================================================
    Responsive
    ========================================================================== */
 @media (max-width: 900px) {
@@ -804,6 +864,7 @@ body:not(.auth-pending) .login-screen { display: none; }
   .login-features,
   .login-footer { display: none; }
   .login-panel { padding: 20px 20px 40px; }
+  .register-card { max-width: 480px; }
 }
 
 @media (max-width: 720px) {
@@ -825,6 +886,7 @@ body:not(.auth-pending) .login-screen { display: none; }
   .saldo-pill { padding: 6px 9px; font-size: 0.76rem; }
   .btn-logout { padding: 6px 9px; }
   .login-card { padding: 26px 22px; }
+  .register-card .form-row { grid-template-columns: 1fr; }
 }
 
 /* Scrollbar */
