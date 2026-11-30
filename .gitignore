@@ -1,4 +1,2 @@
 __pycache__/
 *.pyc
-qa/captures/*
-!qa/captures/.gitkeep
