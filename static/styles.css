@@ -88,11 +88,10 @@ header {
 }
 
 .brand-mark {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 10px;
-  object-fit: cover;
-  border: 1px solid var(--border);
+  object-fit: contain;
   flex-shrink: 0;
 }
 
