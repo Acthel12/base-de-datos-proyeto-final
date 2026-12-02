@@ -3,241 +3,303 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b0e11" />
+  <meta name="theme-color" content="#f7faf8" />
   <title>Nexo — Préstamos P2P</title>
   <link rel="icon" type="image/jpeg" href="/static/assets/logo-256.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body class="auth-pending register-pending">
 
 <!-- ======================================================================== -->
-<!-- LOGIN                                                                    -->
+<!-- LOGIN (Figma 05 · Login — Desktop)                                       -->
 <!-- ======================================================================== -->
 <div id="loginScreen" class="login-screen">
-  <aside class="login-brand">
-    <div class="brand brand-lg">
-      <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="Nexo" />
-      <div class="brand-text">
-        <h1>Nexo</h1>
-        <span>Préstamos P2P</span>
+  <div class="auth-topbar">
+    <div class="auth-topbar-inner">
+      <a class="brand" href="/" aria-label="Nexo, inicio">
+        <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="Nexo" />
+        <div class="brand-text">
+          <h1>Nexo</h1>
+          <span>Préstamos P2P</span>
+        </div>
+      </a>
+      <div class="auth-topbar-actions">
+        <span class="auth-topbar-label">Loan App · P2P</span>
+        <button type="button" class="btn btn-soft" onclick="mostrarRegistro()">Crear cuenta</button>
       </div>
     </div>
+  </div>
 
-    <h2>Tu capital,<br /><span>en movimiento.</span></h2>
-    <p>
-      Conectamos personas que necesitan financiamiento con inversionistas que
-      buscan rendimiento. Simple, transparente y en un solo lugar.
-    </p>
+  <div class="auth-grid">
+    <aside class="login-brand">
+      <h2>Configura tu cuenta y toma el control</h2>
+      <p>
+        Inicia sesión para disfrutar la mejor experiencia en gestión de préstamos e inversiones entre personas.
+      </p>
 
-    <ul class="login-features">
-      <li><span class="feature-dot">✓</span> Solicita un préstamo en minutos</li>
-      <li><span class="feature-dot">✓</span> Invierte desde cualquier monto</li>
-      <li><span class="feature-dot">✓</span> Pagos y rendimientos automatizados</li>
-    </ul>
+      <div class="brand-illustration-box">
+        <img src="/static/assets/figma-card-illustration.png" alt="Ilustración de tarjeta segura y finanzas" />
+      </div>
 
-    <div class="login-footer">© 2026 Nexo · Plataforma de préstamos entre personas</div>
-  </aside>
+      <ul class="login-features">
+        <li><span class="feature-dot">✓</span> Solicita un préstamo en minutos</li>
+        <li><span class="feature-dot">✓</span> Invierte desde cualquier monto</li>
+        <li><span class="feature-dot">✓</span> Pagos y rendimientos automatizados</li>
+      </ul>
 
-  <div class="login-panel">
-    <form id="loginForm" class="login-card" onsubmit="iniciarSesion(event)">
-      <span class="eyebrow">Acceso seguro</span>
-      <h1>Bienvenido de nuevo</h1>
-      <p class="login-subtitle">Ingresa tus datos para continuar.</p>
+      <div class="login-footer">© 2026 Nexo · Plataforma de préstamos entre personas</div>
+    </aside>
 
-      <label for="loginUsuario">Usuario o correo</label>
-      <input type="text" id="loginUsuario" autocomplete="username" placeholder="tu@correo.com" required autofocus />
+    <div class="login-panel">
+      <form id="loginForm" class="login-card" onsubmit="iniciarSesion(event)">
+        <div class="auth-mode-tabs" role="tablist" aria-label="Cambiar modo de acceso">
+          <button type="button" class="auth-tab active" aria-selected="true">Iniciar sesión</button>
+          <button type="button" class="auth-tab" onclick="mostrarRegistro()" aria-selected="false">Crear cuenta</button>
+        </div>
 
-      <label for="loginPassword">Contraseña</label>
-      <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••" required />
+        <h1>Iniciar sesión</h1>
+        <p class="login-subtitle">Ingresa tus datos para continuar a tu panel.</p>
 
-      <div id="loginError" class="login-error" role="alert"></div>
+        <label for="loginUsuario">Usuario o correo</label>
+        <input type="text" id="loginUsuario" autocomplete="username" placeholder="tu@correo.com" required autofocus />
 
-      <button type="submit" id="loginBtn" class="btn btn-primary login-btn">Iniciar sesión</button>
+        <label for="loginPassword">Contraseña</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Ingresa tu contraseña" required />
 
-      <p class="login-register">¿Aún no tienes cuenta? <button type="button" class="link-btn" onclick="mostrarRegistro()">Crear cuenta</button></p>
+        <div id="loginError" class="login-error" role="alert"></div>
 
-      <details class="demo-access">
-        <summary>Accesos de demostración</summary>
-        <ul>
-          <li><code>juan_sol</code> / <code>juan123</code> — Solicitante</li>
-          <li><code>roand_inv</code> / <code>roand123</code> — Inversionista</li>
-          <li><code>admin_sys</code> / <code>admin123</code> — Administrador</li>
-        </ul>
-      </details>
+        <button type="submit" id="loginBtn" class="btn btn-primary login-btn">Iniciar sesión</button>
 
-      <p class="login-back"><a href="/">← Volver al inicio</a></p>
-      <p class="login-legal">Al continuar aceptas los términos y la política de privacidad.</p>
-    </form>
+        <p class="login-register">¿Aún no tienes cuenta? <button type="button" class="link-btn" onclick="mostrarRegistro()">Crear cuenta</button></p>
+
+        <details class="demo-access">
+          <summary>Accesos de demostración</summary>
+          <ul>
+            <li><code>juan_sol</code> / <code>juan123</code> — Solicitante</li>
+            <li><code>roand_inv</code> / <code>roand123</code> — Inversionista</li>
+            <li><code>admin_sys</code> / <code>admin123</code> — Administrador</li>
+          </ul>
+        </details>
+
+        <p class="login-back"><a href="/">← Volver al inicio</a></p>
+        <p class="login-legal">Al continuar aceptas los términos y la política de privacidad.</p>
+      </form>
+    </div>
   </div>
 </div>
 
 <!-- ======================================================================== -->
-<!-- REGISTRO                                                                 -->
+<!-- REGISTRO (Figma 06 · Register — Desktop)                                 -->
 <!-- ======================================================================== -->
 <div id="registerScreen" class="login-screen" hidden>
-  <aside class="login-brand">
-    <div class="brand brand-lg">
-      <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="Nexo" />
-      <div class="brand-text">
-        <h1>Nexo</h1>
-        <span>Préstamos P2P</span>
+  <div class="auth-topbar">
+    <div class="auth-topbar-inner">
+      <a class="brand" href="/" aria-label="Nexo, inicio">
+        <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="Nexo" />
+        <div class="brand-text">
+          <h1>Nexo</h1>
+          <span>Préstamos P2P</span>
+        </div>
+      </a>
+      <div class="auth-topbar-actions">
+        <span class="auth-topbar-label">Loan App · P2P</span>
+        <button type="button" class="btn btn-soft" onclick="mostrarLogin()">Iniciar sesión</button>
       </div>
     </div>
+  </div>
 
-    <h2>Empieza hoy,<br /><span>crece con nosotros.</span></h2>
-    <p>
-      Crea tu cuenta para solicitar financiamiento o hacer crecer tu capital
-      con inversiones entre personas.
-    </p>
+  <div class="auth-grid">
+    <aside class="login-brand">
+      <h2>Empieza hoy,<br />crece con nosotros</h2>
+      <p>
+        Crea tu cuenta para solicitar financiamiento o hacer crecer tu capital con inversiones entre personas.
+      </p>
 
-    <ul class="login-features">
-      <li><span class="feature-dot">✓</span> Registro en unos minutos</li>
-      <li><span class="feature-dot">✓</span> Billetera digital incluida</li>
-      <li><span class="feature-dot">✓</span> Operaciones con verificación de identidad</li>
-    </ul>
-
-    <div class="login-footer">© 2026 Nexo · Plataforma de préstamos entre personas</div>
-  </aside>
-
-  <div class="login-panel">
-    <form id="registerForm" class="login-card register-card" onsubmit="registrarUsuario(event)">
-      <span class="eyebrow">Nueva cuenta</span>
-      <h1>Crea tu cuenta</h1>
-      <p class="login-subtitle">Completa tus datos para unirte a Nexo.</p>
-
-      <div class="form-row">
-        <div>
-          <label for="regNombres">Nombres</label>
-          <input id="regNombres" type="text" autocomplete="given-name" placeholder="Tus nombres" maxlength="100" required />
-        </div>
-        <div>
-          <label for="regApellidos">Apellidos</label>
-          <input id="regApellidos" type="text" autocomplete="family-name" placeholder="Tus apellidos" maxlength="100" required />
-        </div>
+      <div class="brand-illustration-box">
+        <img src="/static/assets/figma-card-illustration.png" alt="Ilustración de tarjeta segura y finanzas" />
       </div>
 
-      <div class="form-row">
-        <div>
-          <label for="regUsuario">Usuario</label>
-          <input id="regUsuario" type="text" autocomplete="username" placeholder="Nombre de usuario" maxlength="50" required />
-        </div>
-        <div>
-          <label for="regTelefono">Teléfono</label>
-          <input id="regTelefono" type="tel" autocomplete="tel" placeholder="Ej. 04121234567" maxlength="20" required />
-        </div>
-      </div>
+      <ul class="login-features">
+        <li><span class="feature-dot">✓</span> Registro en unos minutos</li>
+        <li><span class="feature-dot">✓</span> Billetera digital incluida</li>
+        <li><span class="feature-dot">✓</span> Operaciones con verificación de identidad</li>
+      </ul>
 
-      <label for="regEmail">Correo electrónico</label>
-      <input id="regEmail" type="email" autocomplete="email" placeholder="tu@correo.com" maxlength="120" required />
+      <div class="login-footer">© 2026 Nexo · Plataforma de préstamos entre personas</div>
+    </aside>
 
-      <label for="regRol">¿Qué quieres hacer en Nexo?</label>
-      <select id="regRol" required>
-        <option value="SOLICITANTE">Solicitar préstamos</option>
-        <option value="INVERSIONISTA">Invertir</option>
-      </select>
-
-      <div class="form-row">
-        <div>
-          <label for="regPassword">Contraseña</label>
-          <input id="regPassword" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" minlength="8" maxlength="128" required />
+    <div class="login-panel">
+      <form id="registerForm" class="login-card register-card" onsubmit="registrarUsuario(event)">
+        <div class="auth-mode-tabs" role="tablist" aria-label="Cambiar modo de acceso">
+          <button type="button" class="auth-tab" onclick="mostrarLogin()" aria-selected="false">Iniciar sesión</button>
+          <button type="button" class="auth-tab active" aria-selected="true">Crear cuenta</button>
         </div>
-        <div>
-          <label for="regConfirmar">Confirmar contraseña</label>
-          <input id="regConfirmar" type="password" autocomplete="new-password" placeholder="Repite tu contraseña" minlength="8" maxlength="128" required />
-        </div>
-      </div>
 
-      <div class="register-kyc">
+        <h1>Crear cuenta</h1>
+        <p class="login-subtitle">Completa tus datos para unirte a Nexo.</p>
+
         <div class="form-row">
           <div>
-            <label for="regCedula">Número de cédula</label>
-            <input id="regCedula" type="text" placeholder="Ej. 12345678" maxlength="25" required />
+            <label for="regNombres">Nombres</label>
+            <input id="regNombres" type="text" autocomplete="given-name" placeholder="Tus nombres" maxlength="100" required />
           </div>
           <div>
-            <label for="regNacionalidad">Nacionalidad</label>
-            <input id="regNacionalidad" type="text" autocomplete="country-name" placeholder="Ej. Venezolana" maxlength="50" required />
+            <label for="regApellidos">Apellidos</label>
+            <input id="regApellidos" type="text" autocomplete="family-name" placeholder="Tus apellidos" maxlength="100" required />
           </div>
         </div>
-        <label for="regDireccion">Dirección</label>
-        <input id="regDireccion" type="text" autocomplete="street-address" placeholder="Tu dirección de residencia" maxlength="500" required />
-        <p class="register-hint">Tus documentos serán requeridos durante la verificación de identidad.</p>
-      </div>
 
-      <div id="registerError" class="login-error" role="alert"></div>
+        <div class="form-row">
+          <div>
+            <label for="regUsuario">Usuario</label>
+            <input id="regUsuario" type="text" autocomplete="username" placeholder="Nombre de usuario" maxlength="50" required />
+          </div>
+          <div>
+            <label for="regTelefono">Teléfono</label>
+            <input id="regTelefono" type="tel" autocomplete="tel" placeholder="Ej. 04121234567" maxlength="20" required />
+          </div>
+        </div>
 
-      <button type="submit" id="registerBtn" class="btn btn-primary login-btn">Crear cuenta</button>
-      <p class="login-register">¿Ya tienes cuenta? <button type="button" class="link-btn" onclick="mostrarLogin()">Inicia sesión</button></p>
-      <p class="login-back"><a href="/">← Volver al inicio</a></p>
+        <label for="regEmail">Correo electrónico</label>
+        <input id="regEmail" type="email" autocomplete="email" placeholder="tu@correo.com" maxlength="120" required />
 
-      <p class="login-legal">Al continuar aceptas los términos y la política de privacidad.</p>
-    </form>
+        <label for="regRol">¿Qué quieres hacer en Nexo?</label>
+        <select id="regRol" required>
+          <option value="SOLICITANTE">Solicitar préstamos</option>
+          <option value="INVERSIONISTA">Invertir</option>
+        </select>
+
+        <div class="form-row">
+          <div>
+            <label for="regPassword">Contraseña</label>
+            <input id="regPassword" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" minlength="8" maxlength="128" required />
+          </div>
+          <div>
+            <label for="regConfirmar">Confirmar contraseña</label>
+            <input id="regConfirmar" type="password" autocomplete="new-password" placeholder="Repite tu contraseña" minlength="8" maxlength="128" required />
+          </div>
+        </div>
+
+        <div class="register-kyc">
+          <div class="form-row">
+            <div>
+              <label for="regCedula">Número de cédula</label>
+              <input id="regCedula" type="text" placeholder="Ej. 12345678" maxlength="25" required />
+            </div>
+            <div>
+              <label for="regNacionalidad">Nacionalidad</label>
+              <input id="regNacionalidad" type="text" autocomplete="country-name" placeholder="Ej. Venezolana" maxlength="50" required />
+            </div>
+          </div>
+          <label for="regDireccion">Dirección</label>
+          <input id="regDireccion" type="text" autocomplete="street-address" placeholder="Tu dirección de residencia" maxlength="500" required />
+          <p class="register-hint">Tus documentos serán requeridos durante la verificación de identidad.</p>
+        </div>
+
+        <div id="registerError" class="login-error" role="alert"></div>
+
+        <button type="submit" id="registerBtn" class="btn btn-primary login-btn">Crear cuenta</button>
+        <p class="login-register">¿Ya tienes cuenta? <button type="button" class="link-btn" onclick="mostrarLogin()">Inicia sesión</button></p>
+        <p class="login-back"><a href="/">← Volver al inicio</a></p>
+
+        <p class="login-legal">Al registrarte aceptas los términos y la política de privacidad.</p>
+      </form>
+    </div>
   </div>
 </div>
 
 <!-- ======================================================================== -->
-<!-- HEADER                                                                   -->
+<!-- HEADER + TOP NAV (Figma 13–20 Web Navigation Bar)                        -->
 <!-- ======================================================================== -->
 <header>
-  <div class="brand">
-    <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="Nexo" />
-    <div class="brand-text">
-      <h1>Nexo</h1>
-      <span>Préstamos P2P</span>
-    </div>
-  </div>
+  <div class="header-container">
+    <div class="header-top">
+      <div class="brand">
+        <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="Nexo" />
+        <div class="brand-text">
+          <h1>Nexo</h1>
+          <span>Préstamos P2P</span>
+        </div>
+      </div>
 
-  <div class="user-bar">
-    <div class="user-info">
-      <div class="avatar" id="avatarUsuario">—</div>
-      <div>
-        <span id="usuarioHeader" class="usuario-chip">—</span>
-        <span id="usuarioRol" class="usuario-rol">Sin sesión</span>
+      <div class="user-bar">
+        <span class="saldo-pill" id="saldoHeader">$0.00</span>
+        <div class="user-info">
+          <div class="avatar" id="avatarUsuario">—</div>
+          <div class="user-meta">
+            <span id="usuarioHeader" class="usuario-chip">—</span>
+            <span id="usuarioRol" class="usuario-rol">Sin sesión</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="cerrarSesion()">Salir</button>
       </div>
     </div>
-    <span class="saldo-pill" id="saldoHeader">$0.00</span>
-    <button type="button" class="btn btn-logout btn-sm" onclick="cerrarSesion()">Salir</button>
+
+    <nav hidden aria-label="Navegación de la plataforma">
+      <button id="navBilletera" data-tab="tab-billetera" class="active" onclick="abrirTab('tab-billetera', this)">
+        Billetera
+      </button>
+      <button id="navVerificacion" data-tab="tab-verificacion" onclick="abrirTab('tab-verificacion', this)">
+        Verificación
+      </button>
+      <button id="navSolicitudes" data-tab="tab-solicitudes" onclick="abrirTab('tab-solicitudes', this)">
+        Solicitudes
+      </button>
+      <button id="navRevisionKYC" data-tab="tab-revision-kyc" onclick="abrirTab('tab-revision-kyc', this)">
+        Revisión
+      </button>
+      <button id="navPagos" data-tab="tab-pagos" onclick="abrirTab('tab-pagos', this)">
+        Pagos
+      </button>
+      <button id="navHistoriales" data-tab="tab-historiales" onclick="abrirTab('tab-historiales', this)">
+        Historial
+      </button>
+      <button id="navReportes" data-tab="tab-reportes" onclick="abrirTab('tab-reportes', this)">
+        Reportes
+      </button>
+    </nav>
   </div>
 </header>
-
-<nav hidden>
-  <button id="navBilletera" data-tab="tab-billetera" class="active" onclick="abrirTab('tab-billetera', this)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 9.5h19"/><circle cx="17" cy="14.5" r="1.2" fill="currentColor" stroke="none"/></svg>
-    Billetera
-  </button>
-  <button id="navSolicitudes" data-tab="tab-solicitudes" onclick="abrirTab('tab-solicitudes', this)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2.5h9l4 4V21a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 21V4a1.5 1.5 0 0 1 1-1.5Z"/><path d="M14.5 2.5V7H19M8.5 12h7M8.5 16h5"/></svg>
-    Solicitudes
-  </button>
-  <button id="navPagos" data-tab="tab-pagos" onclick="abrirTab('tab-pagos', this)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="M2.5 9h19M6.5 15h4"/></svg>
-    Pagos
-  </button>
-  <button id="navHistoriales" data-tab="tab-historiales" onclick="abrirTab('tab-historiales', this)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.4 2"/></svg>
-    Historial
-  </button>
-  <button id="navReportes" data-tab="tab-reportes" onclick="abrirTab('tab-reportes', this)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-    Reportes
-  </button>
-</nav>
 
 <main>
   <div id="alertaGlobal" class="alert"></div>
 
   <!-- ====================================================================== -->
-  <!-- BILLETERA                                                              -->
+  <!-- BILLETERA (Figma 13 · Home — Desktop)                                  -->
   <!-- ====================================================================== -->
   <section id="tab-billetera" class="tab-panel active" hidden>
-    <div class="wallet-hero">
-      <div>
-        <span class="hero-label">Saldo disponible</span>
-        <div class="hero-balance" id="saldoHero">$0.00</div>
-        <span class="hero-meta">Billetera digital · USD</span>
+    <div class="page-head">
+      <h1>Tu billetera</h1>
+      <p>Administra tu saldo, recargas, métodos de pago y movimientos en un solo lugar.</p>
+    </div>
+
+    <div class="wallet-overview-grid">
+      <div class="wallet-hero">
+        <div class="wallet-hero-top">
+          <span class="hero-label">Saldo disponible</span>
+          <div class="hero-balance" id="saldoHero">$0.00</div>
+        </div>
+        <div class="wallet-hero-meta">
+          <div>
+            <span>Moneda</span>
+            <strong>USD · Digital</strong>
+          </div>
+          <div>
+            <span>Estado</span>
+            <strong>Billetera activa</strong>
+          </div>
+        </div>
       </div>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#recargaCard">Recargar saldo</a>
-        <button class="btn btn-outline" onclick="cargarMovimientos()">Actualizar</button>
+
+      <div class="card quick-actions-card">
+        <h2>Acciones rápidas</h2>
+        <div class="quick-actions-stack">
+          <a class="btn btn-primary btn-block" href="#recargaCard">Recargar saldo →</a>
+          <button type="button" class="btn btn-soft btn-block" onclick="cargarMovimientos()">Actualizar movimientos →</button>
+        </div>
       </div>
     </div>
 
@@ -261,46 +323,100 @@
             <input type="text" id="recargaConcepto" value="Recarga de saldo a billetera digital" />
           </div>
         </div>
-        <button class="btn btn-primary" onclick="recargarBilletera()">Recargar</button>
+        <div class="btn-row card-actions">
+          <button class="btn btn-primary" onclick="recargarBilletera()">Recargar saldo</button>
+        </div>
       </div>
 
-      <div class="card">
-        <h2>Filtrar movimientos</h2>
-        <p class="card-note">Consulta tus entradas y salidas por fecha, tipo y monto.</p>
-        <div class="form-row">
-          <div>
-            <label>Efecto</label>
-            <select id="filtroMovEfecto">
-              <option value="">Todos</option>
-              <option value="ENTRADA">Entrada</option>
-              <option value="SALIDA">Salida</option>
-            </select>
-          </div>
-          <div>
-            <label>Monto mínimo</label>
-            <input type="number" id="filtroMovMonto" step="0.01" placeholder="0.00" />
-          </div>
+      <div class="card" id="metodosPagoCard">
+        <h2>Métodos de pago registrados</h2>
+        <p class="card-note">Gestiona tus métodos de pago vinculados para recargas.</p>
+        <div id="listaMetodosPago" class="metodos-pago-list"></div>
+        <div class="btn-row card-actions">
+          <button class="btn btn-soft btn-block" onclick="abrirModalMetodoPago()">+ Agregar método de pago</button>
         </div>
-        <div class="form-row">
-          <div>
-            <label>Desde</label>
-            <input type="date" id="filtroMovInicio" />
+      </div>
+    </div>
+
+    <!-- Modal para agregar/editar método de pago -->
+    <div id="modalMetodoPago" class="modal" hidden>
+      <div class="modal-overlay" onclick="cerrarModalMetodoPago()"></div>
+      <div class="modal-content">
+        <h3 id="modalMetodoTitulo">Agregar método de pago</h3>
+        <form id="formMetodoPago" onsubmit="guardarMetodoPago(event)">
+          <input type="hidden" id="metodoEditId" />
+          <div class="form-row">
+            <div>
+              <label>Tipo de método</label>
+              <select id="metodoPlataforma" required>
+                <option value="">Seleccione...</option>
+              </select>
+            </div>
           </div>
-          <div>
-            <label>Hasta</label>
-            <input type="date" id="filtroMovFin" />
+          <div class="form-row">
+            <div>
+              <label>Detalles <span class="req">*</span></label>
+              <input type="text" id="metodoDetalles" placeholder="Ej: Pago Móvil 0414-1112233 - Banesco" required />
+            </div>
           </div>
+          <div class="form-row">
+            <div>
+              <label>Token de pago (opcional)</label>
+              <input type="text" id="metodoTokenPago" placeholder="Referencia o token para pagos" />
+            </div>
+            <div>
+              <label>Token de cobro (opcional)</label>
+              <input type="text" id="metodoTokenCobro" placeholder="Referencia o token para cobros" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="checkbox-row">
+              <input type="checkbox" id="metodoPrincipal" />
+              <label for="metodoPrincipal">Marcar como principal</label>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <button type="button" class="btn btn-soft" onclick="cerrarModalMetodoPago()">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Filtrar movimientos</h2>
+      <p class="card-note">Consulta tus entradas y salidas por fecha, tipo y monto.</p>
+      <div class="form-row form-row-4">
+        <div>
+          <label>Efecto</label>
+          <select id="filtroMovEfecto">
+            <option value="">Todos</option>
+            <option value="ENTRADA">Entrada</option>
+            <option value="SALIDA">Salida</option>
+          </select>
         </div>
-        <div class="btn-row">
-          <button class="btn btn-accent" onclick="cargarMovimientos()">Aplicar filtros</button>
-          <button class="btn btn-outline" id="btnVerTodosMov" onclick="cargarMovimientos(true)">Ver todos los usuarios</button>
+        <div>
+          <label>Monto mínimo</label>
+          <input type="number" id="filtroMovMonto" step="0.01" placeholder="0.00" />
         </div>
+        <div>
+          <label>Desde</label>
+          <input type="date" id="filtroMovInicio" />
+        </div>
+        <div>
+          <label>Hasta</label>
+          <input type="date" id="filtroMovFin" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="cargarMovimientos()">Aplicar filtros</button>
+        <button class="btn btn-soft" id="btnVerTodosMov" onclick="cargarMovimientos(true)">Ver todos los usuarios</button>
       </div>
     </div>
 
     <div class="card">
       <h2>Movimientos de billetera</h2>
-      <div style="overflow-x:auto;">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
@@ -313,7 +429,7 @@
               <th class="num">Saldo posterior</th>
               <th>Concepto</th>
               <th>Fecha</th>
-              <th></th>
+              <th class="acciones-col"></th>
             </tr>
           </thead>
           <tbody id="tablaMovimientos"></tbody>
@@ -323,14 +439,108 @@
   </section>
 
   <!-- ====================================================================== -->
-  <!-- SOLICITUDES                                                            -->
+  <!-- VERIFICACIÓN DE IDENTIDAD                                              -->
+  <!-- ====================================================================== -->
+  <section id="tab-verificacion" class="tab-panel">
+    <div class="page-head">
+      <h1>Verificación de identidad</h1>
+      <p>Carga tus documentos para validar tu cuenta y operar sin restricciones.</p>
+    </div>
+
+    <div class="card kyc-card">
+      <h2>Expediente KYC</h2>
+      <p class="card-note">Carga tres imágenes claras para que un administrador pueda revisar tu expediente.</p>
+
+      <div id="kycBanner" class="kyc-banner" role="status"></div>
+
+      <div class="kyc-meta">
+        <div><span>Estado</span><strong id="kycEstado">—</strong></div>
+        <div><span>Cédula</span><strong id="kycCedula">—</strong></div>
+        <div><span>Nacionalidad</span><strong id="kycNacionalidad">—</strong></div>
+        <div><span>Dirección</span><strong id="kycDireccion">—</strong></div>
+      </div>
+
+      <form id="verificacionForm" onsubmit="enviarVerificacion(event)">
+        <div class="doc-grid">
+          <label class="doc-card" for="docDocumento">
+            <span class="doc-icon">01</span>
+            <span class="doc-title">Documento de identidad</span>
+            <span class="doc-hint">Cédula completa, frente y reverso</span>
+            <input type="file" id="docDocumento" name="documento" accept="image/jpeg,image/png,image/webp" required />
+          </label>
+          <label class="doc-card" for="docDomicilio">
+            <span class="doc-icon">02</span>
+            <span class="doc-title">Comprobante de domicilio</span>
+            <span class="doc-hint">Recibo o carta reciente</span>
+            <input type="file" id="docDomicilio" name="domicilio" accept="image/jpeg,image/png,image/webp" required />
+          </label>
+          <label class="doc-card" for="docBiometrico">
+            <span class="doc-icon">03</span>
+            <span class="doc-title">Selfie biométrico</span>
+            <span class="doc-hint">Rostro visible, sin filtros</span>
+            <input type="file" id="docBiometrico" name="biometrico" accept="image/jpeg,image/png,image/webp" required />
+          </label>
+        </div>
+
+        <div id="verificacionError" class="login-error" role="alert"></div>
+
+        <div class="btn-row">
+          <button type="submit" id="kycSubmitBtn" class="btn btn-primary">Enviar documentos</button>
+          <button type="button" class="btn btn-soft" onclick="cargarVerificacion()">Actualizar estado</button>
+        </div>
+      </form>
+
+      <div id="kycDocumentos" class="kyc-docs" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- REVISIÓN KYC (SOLO ADMIN)                                              -->
+  <!-- ====================================================================== -->
+  <section id="tab-revision-kyc" class="tab-panel">
+    <div class="page-head">
+      <h1>Revisión de verificaciones</h1>
+      <p>Revisa expedientes pendientes y valida la identidad de los usuarios.</p>
+    </div>
+
+    <div class="card" id="cardRevisionKYC" hidden>
+      <h2>Expedientes pendientes o rechazados</h2>
+      <p class="card-note">Abre los documentos antes de aprobar o rechazar una verificación.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Usuario</th>
+              <th>Cédula</th>
+              <th>Estado</th>
+              <th>Documentos</th>
+              <th class="acciones-col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaVerificaciones"></tbody>
+        </table>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-soft" onclick="cargarRevisionesKYC()">Actualizar lista</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SOLICITUDES (Figma 14 · Loan request — Desktop)                        -->
   <!-- ====================================================================== -->
   <section id="tab-solicitudes" class="tab-panel">
+    <div class="page-head">
+      <h1>Solicitudes de préstamo</h1>
+      <p>Crea una nueva solicitud o explora las oportunidades abiertas para invertir.</p>
+    </div>
+
     <div class="grid-2">
       <div class="card" id="cardCrearSolicitud">
         <h2>Solicitar un préstamo</h2>
-        <p class="card-note">Define el monto y el plazo. La tasa se calcula automáticamente según tu perfil de riesgo.</p>
-        <div class="form-row">
+        <p class="card-note">Define el monto y el plazo. La tasa se calcula automáticamente según tu perfil.</p>
+        <div class="form-row form-row-solicitud">
           <div>
             <label>Monto solicitado</label>
             <input type="number" id="solMonto" step="0.01" min="50" placeholder="1000.00" />
@@ -339,14 +549,14 @@
             <label>Plazo (meses)</label>
             <input type="number" id="solPlazo" min="1" max="36" value="4" />
           </div>
-        </div>
-        <div class="form-row">
           <div>
             <label>Propósito</label>
             <input type="text" id="solProposito" placeholder="Capital de trabajo, equipamiento…" />
           </div>
         </div>
-        <button class="btn btn-primary" onclick="crearSolicitud()">Enviar solicitud</button>
+        <div class="btn-row card-actions">
+          <button class="btn btn-primary" onclick="crearSolicitud()">Enviar solicitud</button>
+        </div>
       </div>
 
       <div class="card" id="cardInvertir">
@@ -362,13 +572,15 @@
             <input type="number" id="invMonto" step="0.01" min="1" placeholder="250.00" />
           </div>
         </div>
-        <button class="btn btn-accent" onclick="invertirEnSolicitud()">Confirmar inversión</button>
+        <div class="btn-row card-actions">
+          <button class="btn btn-primary" onclick="invertirEnSolicitud()">Confirmar inversión</button>
+        </div>
       </div>
     </div>
 
     <div class="card" id="cardSolicitudesAbiertas">
       <h2>Solicitudes abiertas</h2>
-      <div style="overflow-x:auto;">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
@@ -381,7 +593,7 @@
               <th class="num">Tasa / Total</th>
               <th class="num">Inv.</th>
               <th>Estado</th>
-              <th>Acciones</th>
+              <th class="acciones-col">Acciones</th>
             </tr>
           </thead>
           <tbody id="tablaPendientes"></tbody>
@@ -391,60 +603,71 @@
   </section>
 
   <!-- ====================================================================== -->
-  <!-- PAGOS                                                                  -->
+  <!-- PAGOS (Figma 19 · My loans & 20 · Payment — Desktop)                   -->
   <!-- ====================================================================== -->
   <section id="tab-pagos" class="tab-panel">
+    <div class="page-head">
+      <h1>Préstamos y pagos</h1>
+      <p>Consulta el detalle de tus préstamos activos, cronograma de cuotas y realiza pagos.</p>
+    </div>
+
     <div class="card">
-      <h2>Pagar cuotas</h2>
-      <div class="form-row">
+      <h2 id="pagoTitulo">Pagar cuotas</h2>
+      <p class="card-note">Selecciona un préstamo aprobado para consultar su resumen, realizar un abono o descargar el contrato.</p>
+      <div class="form-row form-row-actions">
         <div>
           <label>Préstamo</label>
           <select id="pagoSolicitudSelect" onchange="cargarDetallePrestamo()"></select>
         </div>
-        <div>
+        <div id="pagoMontoGroup">
           <label>Monto a pagar</label>
           <input type="number" id="pagoMonto" step="0.01" min="1" placeholder="150.00" />
         </div>
-        <div style="display:flex; align-items:flex-end; gap:8px;">
-          <button class="btn btn-primary" onclick="ejecutarPagoCuota()">Pagar</button>
-          <button class="btn btn-outline" onclick="descargarPdfPrestamoActual()">Contrato PDF</button>
+        <div class="inline-actions">
+          <button id="pagoBtn" class="btn btn-primary" onclick="ejecutarPagoCuota()">Pagar</button>
+          <button class="btn btn-soft" onclick="descargarPdfPrestamoActual()">Contrato PDF</button>
         </div>
       </div>
 
       <div id="resumenDetallePrestamo" class="loan-summary"></div>
+    </div>
 
-      <div class="grid-2" style="margin-top:14px;">
-        <div>
-          <h3>Cronograma de cuotas</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Vencimiento</th>
-                <th class="num">Cuota</th>
-                <th class="num">Pagado</th>
-                <th class="num">Falta</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody id="tablaDetalleCuotas"></tbody>
-          </table>
-        </div>
-        <div>
-          <h3>Inversionistas</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Inversionista</th>
-                <th class="num">Invertido</th>
-                <th class="num">%</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody id="tablaDetalleInversionistas"></tbody>
-          </table>
-        </div>
+    <div class="card">
+      <h2>Cronograma de cuotas</h2>
+      <p class="card-note">Detalle de vencimientos, montos pagados y saldo pendiente por cuota.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Vencimiento</th>
+              <th class="num">Cuota</th>
+              <th class="num">Pagado</th>
+              <th class="num">Falta</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tablaDetalleCuotas"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Inversionistas</h2>
+      <p class="card-note">Participaciones financiadas para el préstamo seleccionado.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Inversionista</th>
+              <th class="num">Invertido</th>
+              <th class="num">%</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tablaDetalleInversionistas"></tbody>
+        </table>
       </div>
     </div>
   </section>
@@ -453,9 +676,14 @@
   <!-- HISTORIAL                                                              -->
   <!-- ====================================================================== -->
   <section id="tab-historiales" class="tab-panel">
+    <div class="page-head">
+      <h1>Historial de operaciones</h1>
+      <p>Revisa tus préstamos, inversiones, pagos realizados y rendimientos recibidos.</p>
+    </div>
+
     <div class="card">
       <h2>Filtros</h2>
-      <div class="form-row">
+      <div class="form-row form-row-actions">
         <div>
           <label>Monto mínimo</label>
           <input type="number" id="histMontoMin" step="0.01" placeholder="0.00" />
@@ -468,7 +696,7 @@
           <label>Hasta</label>
           <input type="date" id="histFechaFin" />
         </div>
-        <div style="display:flex; align-items:flex-end;">
+        <div class="inline-actions">
           <button class="btn btn-primary" onclick="cargarTodosLosHistoriales()">Aplicar filtros</button>
         </div>
       </div>
@@ -476,7 +704,7 @@
 
     <div class="card" id="cardHistPrestamos">
       <h2>Préstamos</h2>
-      <div style="overflow-x:auto;">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
@@ -487,7 +715,7 @@
               <th>Plazo</th>
               <th>Estado</th>
               <th>Fecha</th>
-              <th></th>
+              <th class="acciones-col"></th>
             </tr>
           </thead>
           <tbody id="tablaHistPrestamos"></tbody>
@@ -497,7 +725,7 @@
 
     <div class="card" id="cardHistInversiones">
       <h2>Inversiones</h2>
-      <div style="overflow-x:auto;">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
@@ -508,7 +736,7 @@
               <th class="num">% Part.</th>
               <th class="num">Pagos recibidos</th>
               <th>Estado</th>
-              <th></th>
+              <th class="acciones-col"></th>
             </tr>
           </thead>
           <tbody id="tablaHistInversiones"></tbody>
@@ -516,43 +744,42 @@
       </div>
     </div>
 
-    <div class="grid-2">
-      <div class="card" id="cardHistPagosRealizados">
-        <h2>Pagos realizados</h2>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Contrato</th>
-                <th>Solicitante</th>
-                <th class="num">Pagado</th>
-                <th>Cuotas</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="tablaPagosRealizados"></tbody>
-          </table>
-        </div>
+    <div class="card" id="cardHistPagosRealizados">
+      <h2>Pagos realizados</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Contrato</th>
+              <th>Solicitante</th>
+              <th class="num">Pagado</th>
+              <th>Cuotas</th>
+              <th class="acciones-col"></th>
+            </tr>
+          </thead>
+          <tbody id="tablaPagosRealizados"></tbody>
+        </table>
       </div>
-      <div class="card" id="cardHistPagosRecibidos">
-        <h2>Rendimientos</h2>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Fin.</th>
-                <th>Inversionista</th>
-                <th class="num">Bruto</th>
-                <th class="num">Comisión</th>
-                <th class="num">Neto</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="tablaPagosRecibidos"></tbody>
-          </table>
-        </div>
+    </div>
+
+    <div class="card" id="cardHistPagosRecibidos">
+      <h2>Rendimientos</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Fin.</th>
+              <th>Inversionista</th>
+              <th class="num">Bruto</th>
+              <th class="num">Comisión</th>
+              <th class="num">Neto</th>
+              <th class="acciones-col"></th>
+            </tr>
+          </thead>
+          <tbody id="tablaPagosRecibidos"></tbody>
+        </table>
       </div>
     </div>
   </section>
@@ -561,10 +788,15 @@
   <!-- REPORTES                                                               -->
   <!-- ====================================================================== -->
   <section id="tab-reportes" class="tab-panel">
+    <div class="page-head">
+      <h1>Reportes y exportación</h1>
+      <p>Genera resúmenes consolidados de tu actividad y descárgalos en formato PDF.</p>
+    </div>
+
     <div class="card">
-      <h2>Reportes</h2>
-      <p class="card-note">Genera un resumen consolidado de la actividad de la plataforma y expórtalo en PDF.</p>
-      <div class="form-row">
+      <h2>Generar reporte</h2>
+      <p class="card-note">Filtra por categoría, monto y rango de fechas para previsualizar o exportar.</p>
+      <div class="form-row form-row-reportes">
         <div>
           <label>Tipo de resumen</label>
           <select id="repCategoria">
@@ -590,11 +822,15 @@
       </div>
       <div class="btn-row">
         <button class="btn btn-primary" onclick="cargarVistaPreviaReporte()">Vista previa</button>
-        <button class="btn btn-outline" onclick="descargarPdfResumen()">Descargar PDF</button>
+        <button class="btn btn-soft" onclick="descargarPdfResumen()">Descargar PDF</button>
       </div>
+    </div>
 
-      <div style="overflow-x:auto;">
-        <table style="margin-top:16px;">
+    <div class="card">
+      <h2>Vista previa del reporte</h2>
+      <p class="card-note">Registros incluidos según los filtros seleccionados.</p>
+      <div class="table-wrap">
+        <table>
           <thead>
             <tr>
               <th>ID</th>

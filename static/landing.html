@@ -3,183 +3,230 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b0e11" />
+  <meta name="theme-color" content="#f7faf8" />
   <meta name="description" content="Nexo conecta personas que necesitan financiamiento con inversionistas que buscan rendimiento. Solicita, invierte y gestiona todo en un solo lugar." />
   <title>Nexo — Préstamos P2P</title>
   <link rel="icon" type="image/jpeg" href="/static/assets/logo-256.jpg" />
-  <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="/static/landing.css" />
 </head>
 <body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <!-- Web navigation (96px white bar matching Figma) -->
   <header class="site-header">
-    <a class="brand" href="/" aria-label="Nexo, inicio">
-      <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="" />
-      <span class="brand-text"><strong>Nexo</strong><small>Préstamos P2P</small></span>
-    </a>
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="Nexo, inicio">
+        <span class="brand-mark"><img src="/static/assets/logo-256.jpg" alt="" width="40" height="40" /></span>
+        <span class="brand-text"><strong>Nexo</strong><small>Préstamos P2P</small></span>
+      </a>
 
-    <nav class="site-nav" aria-label="Navegación principal">
-      <a href="#como-funciona">Cómo funciona</a>
-      <a href="#beneficios">Beneficios</a>
-      <a href="#faq">Preguntas</a>
-    </nav>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="#beneficios">Beneficios</a>
+        <a href="#faq">Preguntas</a>
+      </nav>
 
-    <div class="header-actions">
-      <a class="btn btn-ghost" href="/app">Iniciar sesión</a>
-      <a class="btn btn-primary" href="/app?registro=1">Crear cuenta</a>
+      <div class="header-actions">
+        <span class="nav-tag">Loan App · P2P</span>
+        <a class="btn btn-soft" href="/app">Iniciar sesión</a>
+        <a class="btn btn-primary" href="/app?registro=1">Crear cuenta →</a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <!-- HERO -->
+  <main id="contenido">
+    <!-- HERO (Matching Figma 01–04 Welcome & Onboarding Desktop) -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <span class="eyebrow">Financiamiento entre personas</span>
-        <h1 id="hero-title">Tu capital,<br /><span>en movimiento.</span></h1>
-        <p class="hero-subtitle">
-          Solicita un préstamo o invierte en proyectos reales desde una plataforma
-          clara, digital y diseñada para que cada decisión cuente.
+        <span class="hero-eyebrow" id="heroEyebrow">BIENVENIDO A NEXO</span>
+        <h1 id="hero-title">Tu capital, en movimiento.</h1>
+        <p class="hero-subtitle" id="heroSubtitle">
+          Solicita un préstamo rápido o invierte en proyectos reales desde una
+          plataforma clara, segura y diseñada para darte control total.
         </p>
 
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="/app?registro=1">Crear cuenta gratis</a>
-          <a class="btn btn-outline btn-lg" href="#como-funciona">Ver cómo funciona</a>
+          <a class="btn btn-primary btn-lg" href="/app?registro=1">Comenzar ahora →</a>
+          <a class="btn btn-soft btn-lg" href="/app">Iniciar sesión</a>
         </div>
 
-        <div class="hero-proof">
-          <div class="avatars" aria-hidden="true">
-            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&amp;fit=crop&amp;crop=faces&amp;w=96&amp;h=96&amp;q=75" alt="" width="36" height="36" />
-            <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&amp;fit=crop&amp;crop=faces&amp;w=96&amp;h=96&amp;q=75" alt="" width="36" height="36" />
-            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&amp;fit=crop&amp;crop=faces&amp;w=96&amp;h=96&amp;q=75" alt="" width="36" height="36" />
-          </div>
-          <p><strong>Una comunidad, dos oportunidades.</strong><br />Solicita o invierte con el mismo acceso.</p>
+        <!-- Onboarding Progress Pills (Figma 02–04) -->
+        <div class="onboarding-controls" role="tablist" aria-label="Pasos de bienvenida">
+          <button type="button" class="progress-pill active" data-slide="0" aria-label="Préstamos rápidos" aria-selected="true"></button>
+          <button type="button" class="progress-pill" data-slide="1" aria-label="Seguridad" aria-selected="false"></button>
+          <button type="button" class="progress-pill" data-slide="2" aria-label="Acceso fácil" aria-selected="false"></button>
+          <span class="onboarding-caption" id="slideCaption">01 / 03 · Préstamos rápidos</span>
         </div>
+
+        <p class="hero-footnote">Nexo · Plataforma de préstamos P2P</p>
       </div>
 
-      <div class="hero-visual">
-        <div class="hero-image-wrap">
-          <img
-            class="hero-image"
-            src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&amp;fit=crop&amp;w=1200&amp;h=1400&amp;q=85"
-            srcset="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&amp;fit=crop&amp;w=800&amp;h=933&amp;q=80 800w, https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&amp;fit=crop&amp;w=1200&amp;h=1400&amp;q=85 1200w"
-            sizes="(max-width: 900px) 90vw, 520px"
-            alt="Persona usando su teléfono para gestionar una operación financiera"
-            width="1200" height="1400" fetchpriority="high" />
-        </div>
-
-        <div class="float-card float-card-top">
-          <span class="float-icon">↗</span>
-          <div><small>Rendimiento</small><strong>Visible en tu historial</strong></div>
-        </div>
-
-        <div class="float-card float-card-bottom">
-          <span class="float-dot"></span>
-          <div><small>Seguimiento</small><strong>Cuotas y saldo claros</strong></div>
+      <div class="hero-visual-card">
+        <div class="hero-slide-badge" id="slideBadge">01 · Solicitud ágil</div>
+        <img
+          id="heroSlideImg"
+          src="/static/assets/figma-quick-loan.png"
+          alt="Ilustración de billetera y tarjeta para préstamos rápidos"
+          width="480"
+          height="480"
+        />
+        <div class="hero-slide-nav">
+          <button type="button" class="slide-tab active" data-slide="0">Rápido</button>
+          <button type="button" class="slide-tab" data-slide="1">Seguro</button>
+          <button type="button" class="slide-tab" data-slide="2">Acceso total</button>
         </div>
       </div>
     </section>
 
     <!-- TRUST STRIP -->
     <section class="trust-strip" aria-label="Garantías de la plataforma">
-      <div><span class="trust-icon">◈</span> Acceso con sesión protegida</div>
-      <div><span class="trust-icon">◎</span> Verificación de identidad</div>
-      <div><span class="trust-icon">▤</span> Billetera integrada</div>
-      <div><span class="trust-icon">↧</span> Comprobantes PDF</div>
+      <div class="trust-item">
+        <span class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 20 6v6c0 5-3.4 8.8-8 10-4.6-1.2-8-5-8-10V6l8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+        </span>
+        <div>
+          <strong>Sesión protegida</strong>
+          <span>Acceso seguro por rol</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <span class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+        </span>
+        <div>
+          <strong>Verificación KYC</strong>
+          <span>Revisión documental clara</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <span class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>
+        </span>
+        <div>
+          <strong>Billetera digital</strong>
+          <span>Recargas y pagos al instante</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <span class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l4 4v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z"/><path d="M14 2v5h5M8 13h8M8 17h5"/></svg>
+        </span>
+        <div>
+          <strong>Comprobantes PDF</strong>
+          <span>Contratos y recibos listos</span>
+        </div>
+      </div>
     </section>
 
     <!-- ROLES -->
     <section class="section" id="beneficios" aria-labelledby="roles-title">
       <div class="section-head">
-        <span class="eyebrow">Dos caminos, una plataforma</span>
+        <span class="section-eyebrow">Dos caminos, una plataforma</span>
         <h2 id="roles-title">Elige cómo quieres participar</h2>
-        <p>Crea una cuenta con el rol que necesitas. Cada panel muestra solo lo que te corresponde.</p>
+        <p>Crea una cuenta con el rol que necesitas. Cada panel muestra exactamente las herramientas que te corresponden.</p>
       </div>
 
       <div class="role-grid">
         <article class="role-card">
-          <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&amp;fit=crop&amp;w=900&amp;h=620&amp;q=80" alt="Equipo colaborando alrededor de una mesa" width="900" height="620" loading="lazy" decoding="async" />
-          <div class="role-body">
-            <span class="role-tag">Para ti, si necesitas financiamiento</span>
-            <h3>Solicitante</h3>
-            <p>Publica tu solicitud, recibe financiamiento y lleva el control de cada cuota desde tu billetera.</p>
-            <ul class="check-list">
-              <li>Solicitudes en minutos</li>
-              <li>Pagos con seguimiento</li>
-              <li>Historial y comprobantes</li>
-            </ul>
-            <a class="btn btn-outline" href="/app?registro=1&amp;rol=SOLICITANTE">Empezar como solicitante</a>
+          <div class="role-card-top">
+            <span class="icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </span>
+            <span class="role-pill">Financiamiento</span>
           </div>
+          <h3>Solicitante</h3>
+          <p class="role-desc">Publica tu solicitud, recibe financiamiento de la comunidad y lleva el control de cada cuota desde tu billetera.</p>
+          <div class="role-divider"></div>
+          <ul class="check-list">
+            <li>Solicitudes aprobadas en minutos</li>
+            <li>Cronograma de cuotas claro</li>
+            <li>Historial y comprobantes PDF</li>
+          </ul>
+          <a class="btn btn-primary btn-block" href="/app?registro=1&amp;rol=SOLICITANTE">Empezar como solicitante →</a>
         </article>
 
         <article class="role-card">
-          <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&amp;fit=crop&amp;w=900&amp;h=620&amp;q=80" alt="Pantalla con métricas financieras en un portátil" width="900" height="620" loading="lazy" decoding="async" />
-          <div class="role-body">
-            <span class="role-tag">Para ti, si quieres generar rendimiento</span>
-            <h3>Inversionista</h3>
-            <p>Explora solicitudes abiertas, financia las que elijas y revisa tus rendimientos en un solo panel.</p>
-            <ul class="check-list">
-              <li>Mercado de solicitudes</li>
-              <li>Inversiones diversificadas</li>
-              <li>Reportes descargables</li>
-            </ul>
-            <a class="btn btn-outline" href="/app?registro=1&amp;rol=INVERSIONISTA">Empezar como inversionista</a>
+          <div class="role-card-top">
+            <span class="icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+            </span>
+            <span class="role-pill">Rendimiento</span>
           </div>
+          <h3>Inversionista</h3>
+          <p class="role-desc">Explora solicitudes abiertas, financia las que elijas y revisa tus rendimientos en un solo panel ordenado.</p>
+          <div class="role-divider"></div>
+          <ul class="check-list">
+            <li>Mercado de solicitudes abiertas</li>
+            <li>Inversiones diversificadas</li>
+            <li>Reportes descargables al instante</li>
+          </ul>
+          <a class="btn btn-primary btn-block" href="/app?registro=1&amp;rol=INVERSIONISTA">Empezar como inversionista →</a>
         </article>
       </div>
     </section>
 
     <!-- HOW IT WORKS -->
-    <section class="section section-alt" id="como-funciona" aria-labelledby="steps-title">
+    <section class="section" id="como-funciona" aria-labelledby="steps-title">
       <div class="section-head">
-        <span class="eyebrow">Cómo funciona</span>
+        <span class="section-eyebrow">Cómo funciona</span>
         <h2 id="steps-title">De la idea al seguimiento, en tres pasos</h2>
         <p>Sin procesos ocultos: sabes qué haces en cada momento y qué esperar después.</p>
       </div>
 
       <ol class="steps">
         <li>
-          <span class="step-num">01</span>
+          <span class="step-badge">01</span>
           <h3>Crea tu cuenta</h3>
-          <p>Regístrate como solicitante o inversionista y completa tus datos de verificación.</p>
+          <p>Regístrate como solicitante o inversionista y completa tus datos de verificación de identidad.</p>
         </li>
         <li>
-          <span class="step-num">02</span>
+          <span class="step-badge">02</span>
           <h3>Conecta con la comunidad</h3>
-          <p>Publica una solicitud o elige una oportunidad que se ajuste a tus objetivos.</p>
+          <p>Publica una solicitud de préstamo o elige una oportunidad abierta que se ajuste a tus metas.</p>
         </li>
         <li>
-          <span class="step-num">03</span>
+          <span class="step-badge">03</span>
           <h3>Sigue cada movimiento</h3>
-          <p>Consulta saldos, cuotas, pagos y rendimientos con comprobantes descargables.</p>
+          <p>Consulta saldos, cuotas, pagos y rendimientos con comprobantes PDF descargables.</p>
         </li>
       </ol>
     </section>
 
-    <!-- TRANSPARENCY -->
+    <!-- TRANSPARENCY SPLIT -->
     <section class="section split" aria-labelledby="clarity-title">
-      <div class="split-image">
-        <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&amp;fit=crop&amp;w=1100&amp;h=1300&amp;q=82" alt="Documentos financieros y herramientas de cálculo sobre una mesa" width="1100" height="1300" loading="lazy" decoding="async" />
+      <div class="split-card-visual">
+        <img
+          src="/static/assets/figma-easy-access.png"
+          alt="Ilustración de gráficos financieros y reportes claros"
+          width="440"
+          height="440"
+          loading="lazy"
+        />
       </div>
       <div class="split-copy">
-        <span class="eyebrow">Claridad en cada número</span>
+        <span class="section-eyebrow">Claridad en cada número</span>
         <h2 id="clarity-title">Todo lo que pasa, en un solo lugar</h2>
         <p>
           Tu billetera, tus solicitudes, tus pagos y tus inversiones conviven en un panel
           pensado para responder rápido: ¿cuánto tengo, cuánto falta y qué sigue?
         </p>
-        <ul class="check-list check-list-large">
+        <ul class="check-list">
           <li><strong>Saldos actualizados</strong> después de cada movimiento.</li>
           <li><strong>Cuotas con pendiente</strong> calculado por préstamo.</li>
-          <li><strong>PDFs con la misma identidad</strong> que la plataforma.</li>
+          <li><strong>PDFs detallados</strong> de contratos y comprobantes.</li>
           <li><strong>Permisos por rol</strong> para que cada usuario vea solo lo suyo.</li>
         </ul>
-        <a class="btn btn-primary" href="/app">Explorar la plataforma</a>
+        <a class="btn btn-primary" href="/app">Explorar la plataforma →</a>
       </div>
     </section>
 
     <!-- FAQ -->
-    <section class="section section-alt" id="faq" aria-labelledby="faq-title">
+    <section class="section" id="faq" aria-labelledby="faq-title">
       <div class="section-head">
-        <span class="eyebrow">Preguntas frecuentes</span>
+        <span class="section-eyebrow">Preguntas frecuentes</span>
         <h2 id="faq-title">Antes de empezar</h2>
       </div>
 
@@ -206,44 +253,104 @@
         </details>
         <details>
           <summary>¿Quién aprueba una solicitud?</summary>
-          <p>Solo un administrador de la plataforma puede aprobar préstamos. Los usuarios no pueden cambiar ese estado por su cuenta.</p>
-        </details>
-        <details>
-          <summary>¿Cómo protegen mi acceso?</summary>
-          <p>El acceso usa sesiones firmadas, contraseñas almacenadas con hash y permisos que separan lo que ve cada usuario.</p>
-        </details>
-        <details>
-          <summary>¿Puedo usar Nexo desde el celular?</summary>
-          <p>Sí. El diseño se adapta a pantallas pequeñas para que puedas revisar tu billetera, solicitudes y pagos desde el móvil.</p>
+          <p>Solo un administrador de la plataforma puede aprobar préstamos y verificaciones de identidad.</p>
         </details>
       </div>
     </section>
 
-    <!-- FINAL CTA -->
+    <!-- FINAL CTA (Dark Green #173b26 card matching Figma Account Introduction) -->
     <section class="final-cta" aria-labelledby="final-title">
-      <img class="final-bg" src="https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&amp;fit=crop&amp;w=2000&amp;h=900&amp;q=80" alt="" width="2000" height="900" loading="lazy" decoding="async" />
-      <div class="final-overlay"></div>
-      <div class="final-content">
-        <span class="eyebrow">Empieza hoy</span>
+      <div class="final-copy">
+        <span class="final-eyebrow">Empieza hoy</span>
         <h2 id="final-title">Tu próxima decisión financiera empieza aquí.</h2>
-        <p>Crea tu cuenta en minutos y elige el camino que mejor se ajuste a tus metas.</p>
-        <a class="btn btn-primary btn-lg" href="/app?registro=1">Crear cuenta gratis</a>
+        <p>Crea tu cuenta en minutos y disfruta una experiencia clara de gestión de préstamos e inversiones.</p>
+        <div class="final-actions">
+          <a class="btn btn-primary btn-lg" href="/app?registro=1">Crear cuenta gratis →</a>
+          <a class="btn btn-soft btn-lg" href="/app">Ya tengo cuenta</a>
+        </div>
+      </div>
+      <div class="final-illustration">
+        <img src="/static/assets/figma-card-illustration.png" alt="Ilustración de tarjeta segura y finanzas" width="320" height="320" loading="lazy" />
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <a class="brand" href="/" aria-label="Nexo, inicio">
-      <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="" />
-      <span class="brand-text"><strong>Nexo</strong><small>Préstamos P2P</small></span>
-    </a>
-    <nav aria-label="Enlaces del pie de página">
-      <a href="#como-funciona">Cómo funciona</a>
-      <a href="#beneficios">Beneficios</a>
-      <a href="#faq">Preguntas</a>
-      <a href="/app">Acceder</a>
-    </nav>
-    <p>© 2026 Nexo · Plataforma de préstamos entre personas</p>
+    <div class="footer-inner">
+      <a class="brand" href="/" aria-label="Nexo, inicio">
+        <span class="brand-mark"><img src="/static/assets/logo-256.jpg" alt="" width="36" height="36" /></span>
+        <span class="brand-text"><strong>Nexo</strong><small>Préstamos P2P</small></span>
+      </a>
+      <nav aria-label="Enlaces del pie de página">
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="#beneficios">Beneficios</a>
+        <a href="#faq">Preguntas</a>
+        <a href="/app">Acceder</a>
+      </nav>
+      <p>© 2026 Nexo · Préstamos entre personas</p>
+    </div>
   </footer>
+
+  <script>
+    (function () {
+      const slides = [
+        {
+          eyebrow: "BIENVENIDO A NEXO",
+          title: "Tu capital, en movimiento.",
+          subtitle: "Solicita un préstamo rápido o invierte en proyectos reales desde una plataforma clara, segura y diseñada para darte control total.",
+          badge: "01 · Préstamos rápidos",
+          caption: "01 / 03 · Préstamos rápidos",
+          img: "/static/assets/figma-quick-loan.png",
+          alt: "Ilustración de billetera y tarjeta para préstamos rápidos"
+        },
+        {
+          eyebrow: "SEGURIDAD INTEGRADA",
+          title: "Protección en cada paso.",
+          subtitle: "Verificación de identidad, sesiones firmadas y control transparente de cuotas para operar con total tranquilidad.",
+          badge: "02 · Seguridad KYC",
+          caption: "02 / 03 · Seguridad y confianza",
+          img: "/static/assets/figma-card-illustration.png",
+          alt: "Ilustración de tarjeta segura, llave y capital"
+        },
+        {
+          eyebrow: "ACCESO FÁCIL",
+          title: "Todo bajo tu control.",
+          subtitle: "Administra tu billetera, financia solicitudes abiertas, realiza pagos y descarga comprobantes PDF en cualquier momento.",
+          badge: "03 · Reportes claros",
+          caption: "03 / 03 · Acceso fácil",
+          img: "/static/assets/figma-easy-access.png",
+          alt: "Ilustración de gráficos financieros y reportes"
+        }
+      ];
+
+      const eyebrow = document.getElementById("heroEyebrow");
+      const title = document.getElementById("hero-title");
+      const subtitle = document.getElementById("heroSubtitle");
+      const badge = document.getElementById("slideBadge");
+      const caption = document.getElementById("slideCaption");
+      const img = document.getElementById("heroSlideImg");
+      const pills = document.querySelectorAll(".progress-pill");
+      const tabs = document.querySelectorAll(".slide-tab");
+
+      function setSlide(idx) {
+        const s = slides[idx] || slides[0];
+        eyebrow.textContent = s.eyebrow;
+        title.textContent = s.title;
+        subtitle.textContent = s.subtitle;
+        badge.textContent = s.badge;
+        caption.textContent = s.caption;
+        img.src = s.img;
+        img.alt = s.alt;
+        pills.forEach((p, i) => {
+          p.classList.toggle("active", i === idx);
+          p.setAttribute("aria-selected", i === idx ? "true" : "false");
+        });
+        tabs.forEach((t, i) => t.classList.toggle("active", i === idx));
+      }
+
+      pills.forEach(p => p.addEventListener("click", () => setSlide(Number(p.dataset.slide))));
+      tabs.forEach(t => t.addEventListener("click", () => setSlide(Number(t.dataset.slide))));
+    })();
+  </script>
 </body>
 </html>
