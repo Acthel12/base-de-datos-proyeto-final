@@ -8,7 +8,7 @@
   <link rel="icon" type="image/jpeg" href="/static/assets/logo-256.jpg" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
-<body class="auth-pending">
+<body class="auth-pending register-pending">
 
 <!-- ======================================================================== -->
 <!-- LOGIN                                                                    -->
@@ -54,6 +54,8 @@
 
       <button type="submit" id="loginBtn" class="btn btn-primary login-btn">Iniciar sesión</button>
 
+      <p class="login-register">¿Aún no tienes cuenta? <button type="button" class="link-btn" onclick="mostrarRegistro()">Crear cuenta</button></p>
+
       <details class="demo-access">
         <summary>Accesos de demostración</summary>
         <ul>
@@ -62,6 +64,110 @@
           <li><code>admin_sys</code> / <code>admin123</code> — Administrador</li>
         </ul>
       </details>
+
+      <p class="login-back"><a href="/">← Volver al inicio</a></p>
+      <p class="login-legal">Al continuar aceptas los términos y la política de privacidad.</p>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- REGISTRO                                                                 -->
+<!-- ======================================================================== -->
+<div id="registerScreen" class="login-screen" hidden>
+  <aside class="login-brand">
+    <div class="brand brand-lg">
+      <img class="brand-mark" src="/static/assets/logo-256.jpg" alt="Nexo" />
+      <div class="brand-text">
+        <h1>Nexo</h1>
+        <span>Préstamos P2P</span>
+      </div>
+    </div>
+
+    <h2>Empieza hoy,<br /><span>crece con nosotros.</span></h2>
+    <p>
+      Crea tu cuenta para solicitar financiamiento o hacer crecer tu capital
+      con inversiones entre personas.
+    </p>
+
+    <ul class="login-features">
+      <li><span class="feature-dot">✓</span> Registro en unos minutos</li>
+      <li><span class="feature-dot">✓</span> Billetera digital incluida</li>
+      <li><span class="feature-dot">✓</span> Operaciones con verificación de identidad</li>
+    </ul>
+
+    <div class="login-footer">© 2026 Nexo · Plataforma de préstamos entre personas</div>
+  </aside>
+
+  <div class="login-panel">
+    <form id="registerForm" class="login-card register-card" onsubmit="registrarUsuario(event)">
+      <span class="eyebrow">Nueva cuenta</span>
+      <h1>Crea tu cuenta</h1>
+      <p class="login-subtitle">Completa tus datos para unirte a Nexo.</p>
+
+      <div class="form-row">
+        <div>
+          <label for="regNombres">Nombres</label>
+          <input id="regNombres" type="text" autocomplete="given-name" placeholder="Tus nombres" maxlength="100" required />
+        </div>
+        <div>
+          <label for="regApellidos">Apellidos</label>
+          <input id="regApellidos" type="text" autocomplete="family-name" placeholder="Tus apellidos" maxlength="100" required />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label for="regUsuario">Usuario</label>
+          <input id="regUsuario" type="text" autocomplete="username" placeholder="Nombre de usuario" maxlength="50" required />
+        </div>
+        <div>
+          <label for="regTelefono">Teléfono</label>
+          <input id="regTelefono" type="tel" autocomplete="tel" placeholder="Ej. 04121234567" maxlength="20" required />
+        </div>
+      </div>
+
+      <label for="regEmail">Correo electrónico</label>
+      <input id="regEmail" type="email" autocomplete="email" placeholder="tu@correo.com" maxlength="120" required />
+
+      <label for="regRol">¿Qué quieres hacer en Nexo?</label>
+      <select id="regRol" required>
+        <option value="SOLICITANTE">Solicitar préstamos</option>
+        <option value="INVERSIONISTA">Invertir</option>
+      </select>
+
+      <div class="form-row">
+        <div>
+          <label for="regPassword">Contraseña</label>
+          <input id="regPassword" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" minlength="8" maxlength="128" required />
+        </div>
+        <div>
+          <label for="regConfirmar">Confirmar contraseña</label>
+          <input id="regConfirmar" type="password" autocomplete="new-password" placeholder="Repite tu contraseña" minlength="8" maxlength="128" required />
+        </div>
+      </div>
+
+      <div class="register-kyc">
+        <div class="form-row">
+          <div>
+            <label for="regCedula">Número de cédula</label>
+            <input id="regCedula" type="text" placeholder="Ej. 12345678" maxlength="25" required />
+          </div>
+          <div>
+            <label for="regNacionalidad">Nacionalidad</label>
+            <input id="regNacionalidad" type="text" autocomplete="country-name" placeholder="Ej. Venezolana" maxlength="50" required />
+          </div>
+        </div>
+        <label for="regDireccion">Dirección</label>
+        <input id="regDireccion" type="text" autocomplete="street-address" placeholder="Tu dirección de residencia" maxlength="500" required />
+        <p class="register-hint">Tus documentos serán requeridos durante la verificación de identidad.</p>
+      </div>
+
+      <div id="registerError" class="login-error" role="alert"></div>
+
+      <button type="submit" id="registerBtn" class="btn btn-primary login-btn">Crear cuenta</button>
+      <p class="login-register">¿Ya tienes cuenta? <button type="button" class="link-btn" onclick="mostrarLogin()">Inicia sesión</button></p>
+      <p class="login-back"><a href="/">← Volver al inicio</a></p>
 
       <p class="login-legal">Al continuar aceptas los términos y la política de privacidad.</p>
     </form>

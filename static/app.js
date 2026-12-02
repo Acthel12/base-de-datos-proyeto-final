@@ -11,9 +11,37 @@
 
   function mostrarLogin() {
     document.body.classList.add("auth-pending");
-    const errorEl = document.getElementById("loginError");
-    if (errorEl) errorEl.textContent = "";
+    document.body.classList.remove("register-pending");
+    const loginScreen = document.getElementById("loginScreen");
+    const registerScreen = document.getElementById("registerScreen");
+    if (loginScreen) loginScreen.hidden = false;
+    if (registerScreen) registerScreen.hidden = true;
+    const loginError = document.getElementById("loginError");
+    if (loginError) loginError.textContent = "";
+    const registerError = document.getElementById("registerError");
+    if (registerError) registerError.textContent = "";
     const input = document.getElementById("loginUsuario");
+    if (input) input.focus();
+  }
+
+  function mostrarRegistro() {
+    document.body.classList.add("auth-pending", "register-pending");
+    const loginScreen = document.getElementById("loginScreen");
+    const registerScreen = document.getElementById("registerScreen");
+    if (loginScreen) loginScreen.hidden = true;
+    if (registerScreen) registerScreen.hidden = false;
+    const loginError = document.getElementById("loginError");
+    if (loginError) loginError.textContent = "";
+    const registerError = document.getElementById("registerError");
+    if (registerError) registerError.textContent = "";
+
+    const rolSugerido = new URLSearchParams(window.location.search).get("rol");
+    const selectorRol = document.getElementById("regRol");
+    if (selectorRol && ["SOLICITANTE", "INVERSIONISTA"].includes(rolSugerido)) {
+      selectorRol.value = rolSugerido;
+    }
+
+    const input = document.getElementById("regNombres");
     if (input) input.focus();
   }
 
@@ -48,17 +76,23 @@
     btn.classList.add("active");
   }
 
+  function mostrarInicioSinSesion() {
+    const quiereRegistro = new URLSearchParams(window.location.search).get("registro") === "1";
+    if (quiereRegistro) mostrarRegistro();
+    else mostrarLogin();
+  }
+
   async function init() {
     try {
       const res = await fetch("/api/sesion", { credentials: "same-origin" });
       if (!res.ok) {
-        mostrarLogin();
+        mostrarInicioSinSesion();
         return;
       }
       const data = await res.json();
       await entrarConUsuario(data.usuario);
     } catch (e) {
-      mostrarLogin();
+      mostrarInicioSinSesion();
     }
   }
 
@@ -95,9 +129,66 @@
     }
   }
 
+  async function registrarUsuario(event) {
+    event.preventDefault();
+    const errorEl = document.getElementById("registerError");
+    const boton = document.getElementById("registerBtn");
+    if (boton.disabled) return;
+
+    const password = document.getElementById("regPassword").value;
+    const confirmacion = document.getElementById("regConfirmar").value;
+    if (password !== confirmacion) {
+      errorEl.textContent = "Las contraseñas no coinciden";
+      return;
+    }
+
+    const datos = {
+      username: document.getElementById("regUsuario").value.trim(),
+      nombres: document.getElementById("regNombres").value.trim(),
+      apellidos: document.getElementById("regApellidos").value.trim(),
+      numero_telefonico: document.getElementById("regTelefono").value.trim(),
+      email: document.getElementById("regEmail").value.trim(),
+      rol: document.getElementById("regRol").value,
+      password: password,
+      confirmar_password: confirmacion,
+      numero_cedula: document.getElementById("regCedula").value.trim(),
+      nacionalidad: document.getElementById("regNacionalidad").value.trim(),
+      direccion: document.getElementById("regDireccion").value.trim()
+    };
+
+    errorEl.textContent = "";
+    boton.disabled = true;
+
+    try {
+      const res = await fetch("/api/registro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(datos),
+        credentials: "same-origin"
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.ok) {
+        errorEl.textContent = data.error || "No se pudo crear la cuenta";
+        return;
+      }
+
+      document.getElementById("registerForm").reset();
+      await entrarConUsuario(data.usuario);
+      if (window.location.search) {
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+      mostrarAlerta(data.mensaje || "Cuenta creada correctamente", true);
+    } catch (e) {
+      errorEl.textContent = "Error de conexión con el servidor";
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
   async function entrarConUsuario(usuario) {
     actorActual = usuario;
-    document.body.classList.remove("auth-pending");
+    document.body.classList.remove("auth-pending", "register-pending");
     document.getElementById("loginError").textContent = "";
 
     aplicarPermisosUI();
