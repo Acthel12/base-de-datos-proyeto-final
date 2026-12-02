@@ -108,7 +108,7 @@
     boton.disabled = true;
 
     try {
-      const res = await fetch("/api/login", {
+      const res = await fetch("/api/login", { credentials: "same-origin", 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password })
@@ -175,6 +175,8 @@
 
       document.getElementById("registerForm").reset();
       await entrarConUsuario(data.usuario);
+      const navVerificacion = document.getElementById("navVerificacion");
+      if (navVerificacion && !navVerificacion.hidden) abrirTab("tab-verificacion", navVerificacion);
       if (window.location.search) {
         window.history.replaceState({}, "", window.location.pathname);
       }
@@ -193,7 +195,7 @@
 
     aplicarPermisosUI();
     actualizarSaldoEnPantalla(usuario.saldo_disponible || 0);
-    await cargarMetodosUsuario();
+    if (usuario.rol !== "ADMIN") await cargarMetodosUsuario();
     await refrescarTodo();
   }
 
@@ -242,19 +244,30 @@
       INVERSIONISTA: "Inversionista"
     };
     const tabsPorRol = {
-      ADMIN: ["tab-billetera", "tab-solicitudes", "tab-pagos", "tab-historiales", "tab-reportes"],
-      SOLICITANTE: ["tab-billetera", "tab-solicitudes", "tab-pagos", "tab-historiales", "tab-reportes"],
-      INVERSIONISTA: ["tab-billetera", "tab-solicitudes", "tab-historiales", "tab-reportes"]
+      ADMIN: ["tab-solicitudes", "tab-revision-kyc", "tab-pagos", "tab-historiales", "tab-reportes"],
+      SOLICITANTE: ["tab-billetera", "tab-verificacion", "tab-solicitudes", "tab-pagos", "tab-historiales", "tab-reportes"],
+      INVERSIONISTA: ["tab-billetera", "tab-verificacion", "tab-solicitudes", "tab-historiales", "tab-reportes"]
     };
     const permitidos = tabsPorRol[rol] || ["tab-billetera"];
 
     document.getElementById("usuarioHeader").textContent = actorActual.nombre_completo;
     document.getElementById("usuarioRol").textContent = etiquetasRol[rol] || rol;
     document.getElementById("avatarUsuario").textContent = iniciales(actorActual.nombre_completo);
+    const esAdmin = rol === "ADMIN";
+    document.getElementById("saldoHeader").hidden = esAdmin;
+    document.getElementById("pagoTitulo").textContent = esAdmin ? "Detalle de préstamo" : "Pagar cuotas";
+    document.getElementById("pagoMontoGroup").hidden = esAdmin;
+    document.getElementById("pagoBtn").hidden = esAdmin;
     document.getElementById("cardCrearSolicitud").hidden = rol !== "SOLICITANTE";
     document.getElementById("cardInvertir").hidden = rol !== "INVERSIONISTA";
-    document.getElementById("cardSolicitudesAbiertas").hidden = rol === "SOLICITANTE";
+    // Adjust grid for solicitudes tab: make cardCrearSolicitud full-width when cardInvertir is hidden
+    const gridSolicitudes = document.querySelector("#tab-solicitudes .grid-2");
+    if (gridSolicitudes) {
+      gridSolicitudes.style.gridTemplateColumns = (rol === "SOLICITANTE") ? "1fr" : "repeat(auto-fit, minmax(340px, 1fr))";
+    }
+    document.getElementById("cardSolicitudesAbiertas").hidden = false;
     document.getElementById("btnVerTodosMov").hidden = rol !== "ADMIN";
+    document.getElementById("cardRevisionKYC").hidden = !esAdmin;
 
     document.querySelector("nav").hidden = false;
     document.getElementById("tab-billetera").hidden = false;
@@ -279,6 +292,226 @@
     document.getElementById("cardHistPagosRecibidos").hidden = !(rol === "INVERSIONISTA" || rol === "ADMIN");
   }
 
+  const CAMPOS_DOCUMENTO_KYC = [
+    { clave: "documento", codigo: "ID" },
+    { clave: "domicilio", codigo: "DOM" },
+    { clave: "biometrico", codigo: "BIO" }
+  ];
+
+  function mensajeVerificacion(v) {
+    if (!v) return ["Este usuario no tiene un expediente de verificación.", "warn"];
+    if (v.estado_verificacion === "APROBADA") {
+      return ["Identidad verificada. Ya puedes operar con tu perfil confirmado.", "ok"];
+    }
+    if (v.estado_verificacion === "RECHAZADA") {
+      return ["Tu verificación fue rechazada. Revisa tus documentos y vuelve a enviarlos.", "err"];
+    }
+    const completos = CAMPOS_DOCUMENTO_KYC.every(c => v.documentos && v.documentos[c.clave]);
+    if (completos) {
+      return ["Documentos enviados. Esperando la revisión de un administrador.", "warn"];
+    }
+    return ["Carga los tres documentos para enviar tu expediente a revisión.", "warn"];
+  }
+
+  function renderVerificacion(v) {
+    const banner = document.getElementById("kycBanner");
+    const form = document.getElementById("verificacionForm");
+    const submit = document.getElementById("kycSubmitBtn");
+    const docs = document.getElementById("kycDocumentos");
+    if (!banner || !form || !submit || !docs) return;
+
+    const [texto, clase] = mensajeVerificacion(v);
+    banner.textContent = texto;
+    banner.className = "kyc-banner" + (clase ? " " + clase : "");
+    document.getElementById("kycEstado").innerHTML = v ? badgeEstado(v.estado_verificacion) : "—";
+    document.getElementById("kycCedula").textContent = v ? v.numero_cedula : "—";
+    document.getElementById("kycNacionalidad").textContent = v ? v.nacionalidad : "—";
+    document.getElementById("kycDireccion").textContent = v ? v.direccion : "—";
+
+    const aprobada = v && v.estado_verificacion === "APROBADA";
+    form.hidden = Boolean(aprobada) || !v;
+    submit.textContent = v && v.estado_verificacion === "RECHAZADA"
+      ? "Reenviar documentos"
+      : "Enviar documentos";
+
+    docs.replaceChildren();
+    if (!v) return;
+
+    const enlaces = CAMPOS_DOCUMENTO_KYC.filter(c => v.documentos && v.documentos[c.clave]);
+    if (enlaces.length === 0) {
+      const nota = document.createElement("p");
+      nota.textContent = "Aún no hay documentos cargados.";
+      docs.appendChild(nota);
+      return;
+    }
+
+    enlaces.forEach(c => {
+      const enlace = document.createElement("a");
+      enlace.className = "doc-link";
+      enlace.href = `/api/verificacion/${v.id_verificacion}/documento/${c.clave}`;
+      enlace.target = "_blank";
+      enlace.rel = "noopener";
+      enlace.textContent = c.codigo;
+      docs.appendChild(enlace);
+    });
+  }
+
+  async function cargarVerificacion() {
+    if (!actorActual || actorActual.rol === "ADMIN") return;
+    try {
+      const res = await apiFetch("/api/verificacion");
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "No se pudo consultar la verificación");
+      renderVerificacion(data.verificacion);
+    } catch (e) {
+      if (e.message !== "Sesión expirada") {
+        mostrarAlerta(e.message || "No se pudo consultar la verificación", false);
+      }
+    }
+  }
+
+  async function enviarVerificacion(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const errorEl = document.getElementById("verificacionError");
+    const boton = document.getElementById("kycSubmitBtn");
+    if (boton.disabled) return;
+
+    const archivos = CAMPOS_DOCUMENTO_KYC.map(c => form.elements[c.clave].files[0]);
+    if (archivos.some(a => !a)) {
+      errorEl.textContent = "Selecciona los tres documentos antes de enviar.";
+      return;
+    }
+
+    errorEl.textContent = "";
+    boton.disabled = true;
+    try {
+      const res = await apiFetch("/api/verificacion/documentos", {
+        method: "POST",
+        body: new FormData(form)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "No se pudieron guardar los documentos");
+
+      form.reset();
+      mostrarAlerta(data.mensaje || "Documentos enviados para revisión", true);
+      renderVerificacion(data.verificacion);
+      await cargarRevisionesKYC();
+    } catch (e) {
+      errorEl.textContent = e.message || "Error de conexión con el servidor";
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  function celdaKYC(texto) {
+    const td = document.createElement("td");
+    td.textContent = texto === null || texto === undefined || texto === "" ? "—" : texto;
+    return td;
+  }
+
+  async function cargarRevisionesKYC() {
+    const card = document.getElementById("cardRevisionKYC");
+    if (!actorActual || actorActual.rol !== "ADMIN" || !card || card.hidden) return;
+
+    const tbody = document.getElementById("tablaVerificaciones");
+    try {
+      const res = await apiFetch("/api/verificaciones/pendientes");
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "No se pudo cargar la revisión");
+
+      tbody.replaceChildren();
+      if (!data.verificaciones.length) {
+        const fila = document.createElement("tr");
+        const celda = celdaKYC("No hay verificaciones pendientes.");
+        celda.colSpan = 6;
+        fila.appendChild(celda);
+        tbody.appendChild(fila);
+        return;
+      }
+
+      data.verificaciones.forEach(v => {
+        const fila = document.createElement("tr");
+        const completos = CAMPOS_DOCUMENTO_KYC.every(c => v[`tiene_${c.clave}`]);
+
+        fila.appendChild(celdaKYC(v.id_verificacion));
+        fila.appendChild(celdaKYC(`${v.nombre_completo} · ${v.username}`));
+        fila.appendChild(celdaKYC(v.numero_cedula));
+
+        const tdEstado = celdaKYC("");
+        tdEstado.innerHTML = badgeEstado(v.estado_verificacion);
+        fila.appendChild(tdEstado);
+
+        const tdDocs = document.createElement("td");
+        const docLinks = document.createElement("div");
+        docLinks.className = "doc-links";
+        CAMPOS_DOCUMENTO_KYC.forEach(c => {
+          if (!v[`tiene_${c.clave}`]) {
+            const ausente = document.createElement("span");
+            ausente.className = "doc-missing";
+            ausente.textContent = c.codigo;
+            docLinks.appendChild(ausente);
+            return;
+          }
+          const enlace = document.createElement("a");
+          enlace.className = "doc-link";
+          enlace.href = `/api/verificacion/${v.id_verificacion}/documento/${c.clave}`;
+          enlace.target = "_blank";
+          enlace.rel = "noopener";
+          enlace.textContent = c.codigo;
+          docLinks.appendChild(enlace);
+        });
+        tdDocs.appendChild(docLinks);
+        fila.appendChild(tdDocs);
+
+        const tdAcciones = document.createElement("td");
+        tdAcciones.className = "acciones-td";
+        const accionesWrap = document.createElement("div");
+        accionesWrap.className = "table-actions";
+
+        const aprobar = document.createElement("button");
+        aprobar.type = "button";
+        aprobar.className = "btn btn-accent btn-sm";
+        aprobar.textContent = "Aprobar";
+        aprobar.disabled = !completos;
+        aprobar.title = completos ? "Aprobar identidad" : "Faltan documentos";
+        aprobar.onclick = () => resolverVerificacion(v.id_verificacion, "aprobar");
+
+        const rechazar = document.createElement("button");
+        rechazar.type = "button";
+        rechazar.className = "btn btn-danger btn-sm";
+        rechazar.textContent = "Rechazar";
+        rechazar.onclick = () => resolverVerificacion(v.id_verificacion, "rechazar");
+
+        accionesWrap.append(aprobar, rechazar);
+        tdAcciones.appendChild(accionesWrap);
+        fila.appendChild(tdAcciones);
+        tbody.appendChild(fila);
+      });
+    } catch (e) {
+      if (e.message !== "Sesión expirada") {
+        mostrarAlerta(e.message || "No se pudo cargar la revisión", false);
+      }
+    }
+  }
+
+  async function resolverVerificacion(idVerificacion, accion) {
+    const verbo = accion === "aprobar" ? "aprobar" : "rechazar";
+    if (!window.confirm(`¿Deseas ${verbo} esta verificación?`)) return;
+
+    try {
+      const res = await apiFetch(`/api/verificacion/${idVerificacion}/${accion}`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "No se pudo actualizar la verificación");
+      mostrarAlerta(data.mensaje, true);
+      await Promise.all([cargarVerificacion(), cargarRevisionesKYC()]);
+    } catch (e) {
+      if (e.message !== "Sesión expirada") {
+        mostrarAlerta(e.message || "No se pudo actualizar la verificación", false);
+      }
+    }
+  }
+
   async function actualizarSaldoHeader() {
     if (!actorActual) return;
     const res = await apiFetch(`/api/billetera/${actorActual.id_usuario}`);
@@ -298,6 +531,118 @@
       sel.innerHTML = data.metodos.map(m =>
         `<option value="${m.id_metodo_usuario}">${m.plataforma} - ${m.detalles}</option>`
       ).join("");
+    }
+    // También actualizar la lista visual
+    renderizarListaMetodos(data.metodos || []);
+  }
+
+  async function cargarMetodosPlataforma() {
+    const res = await apiFetch("/api/metodos-plataforma");
+    const data = await res.json();
+    const sel = document.getElementById("metodoPlataforma");
+    if (data.metodos && data.metodos.length > 0) {
+      sel.innerHTML = `<option value="">Seleccione...</option>` + data.metodos.map(m =>
+        `<option value="${m.id_metodo_plataforma}">${m.nombre} (${m.tipo})</option>`
+      ).join("");
+    }
+  }
+
+  function renderizarListaMetodos(metodos) {
+    const contenedor = document.getElementById("listaMetodosPago");
+    if (!metodos || metodos.length === 0) {
+      contenedor.innerHTML = `<p class="empty-state">No tienes métodos de pago registrados. Haz clic en "Agregar método" para añadir uno.</p>`;
+      return;
+    }
+    contenedor.innerHTML = metodos.map(m => `
+      <div class="metodo-pago-item${m.es_principal ? ' principal' : ''}">
+        <div class="metodo-info">
+          <span class="metodo-plataforma">${m.plataforma}</span>
+          <span class="metodo-detalles">${m.detalles}</span>
+          ${m.es_principal ? '<span class="badge badge-accent">Principal</span>' : ''}
+        </div>
+        <div class="metodo-actions">
+          <button class="btn btn-outline btn-sm" onclick="eliminarMetodoPago(${m.id_metodo_usuario})" ${m.es_principal ? 'disabled' : ''}>Eliminar</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function abrirModalMetodoPago(metodo = null) {
+    const modal = document.getElementById("modalMetodoPago");
+    const form = document.getElementById("formMetodoPago");
+    form.reset();
+    document.getElementById("metodoEditId").value = "";
+    document.getElementById("modalMetodoTitulo").textContent = "Agregar método de pago";
+    if (metodo) {
+      document.getElementById("metodoEditId").value = metodo.id_metodo_usuario;
+      document.getElementById("modalMetodoTitulo").textContent = "Editar método de pago";
+      document.getElementById("metodoPlataforma").value = metodo.id_metodo_plataforma;
+      document.getElementById("metodoDetalles").value = metodo.detalles;
+      document.getElementById("metodoTokenPago").value = metodo.token_pago || "";
+      document.getElementById("metodoTokenCobro").value = metodo.token_cobro || "";
+      document.getElementById("metodoPrincipal").checked = metodo.es_principal;
+    }
+    // Cargar catálogo de métodos de plataforma si no está cargado
+    const sel = document.getElementById("metodoPlataforma");
+    if (sel.options.length <= 1) {
+      cargarMetodosPlataforma();
+    }
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function cerrarModalMetodoPago() {
+    const modal = document.getElementById("modalMetodoPago");
+    modal.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  async function guardarMetodoPago(event) {
+    event.preventDefault();
+    const id_metodo_usuario = document.getElementById("metodoEditId").value;
+    const id_metodo_plataforma = parseInt(document.getElementById("metodoPlataforma").value);
+    const detalles = document.getElementById("metodoDetalles").value.trim();
+    const token_pago = document.getElementById("metodoTokenPago").value.trim() || null;
+    const token_cobro = document.getElementById("metodoTokenCobro").value.trim() || null;
+    const es_principal = document.getElementById("metodoPrincipal").checked;
+
+    if (!id_metodo_plataforma || !detalles) {
+      mostrarAlerta("Completa los campos obligatorios", false);
+      return;
+    }
+
+    const payload = { id_metodo_plataforma, detalles, token_pago, token_cobro, es_principal };
+    let res, data;
+    if (id_metodo_usuario) {
+      res = await apiFetch(`/api/usuarios/${actorActual.id_usuario}/metodos-pago/${id_metodo_usuario}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } else {
+      res = await apiFetch(`/api/usuarios/${actorActual.id_usuario}/metodos-pago`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    }
+    data = await res.json();
+    mostrarAlerta(data.ok ? data.mensaje : data.error, data.ok);
+    if (data.ok) {
+      cerrarModalMetodoPago();
+      await cargarMetodosUsuario();
+    }
+  }
+
+  async function eliminarMetodoPago(id_metodo_usuario) {
+    if (!confirm("¿Eliminar este método de pago? No se puede deshacer si tiene transacciones asociadas.")) return;
+    const res = await apiFetch(`/api/usuarios/${actorActual.id_usuario}/metodos-pago/${id_metodo_usuario}`, {
+      method: "DELETE"
+    });
+    const data = await res.json();
+    mostrarAlerta(data.ok ? data.mensaje : data.error, data.ok);
+    if (data.ok) {
+      await cargarMetodosUsuario();
     }
   }
 
@@ -347,7 +692,7 @@
         <td class="num"><strong>$${Number(m.saldo_posterior).toFixed(2)}</strong></td>
         <td>${m.concepto}</td>
         <td>${m.fecha_movimiento}</td>
-        <td><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${m.id_transaccion}" target="_blank">PDF</a></td>
+        <td class="acciones-td"><div class="table-actions"><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${m.id_transaccion}" target="_blank" rel="noopener">PDF</a></div></td>
       </tr>
     `).join("");
   }
@@ -372,33 +717,122 @@
   }
 
   async function cargarSolicitudesPendientes() {
-    if (!actorActual || actorActual.rol === "SOLICITANTE") return;
-    const res = await apiFetch("/api/solicitudes/pendientes");
+    if (!actorActual) return;
+
+    const esAdmin = actorActual && actorActual.rol === "ADMIN";
+    const esInversionista = actorActual && actorActual.rol === "INVERSIONISTA";
+    const esSolicitante = actorActual && actorActual.rol === "SOLICITANTE";
+
+    // Llenar el select de inversión (siempre para inversionistas y admin)
+    const selectInv = document.getElementById("invSolicitudSelect");
+    if (esAdmin || esInversionista) {
+      // Para inversionistas y admin: cargar del marketplace (pendientes API)
+      const res = await apiFetch("/api/solicitudes/pendientes");
+      const data = await res.json();
+      const lista = data.solicitudes || [];
+      selectInv.innerHTML = lista.map(s =>
+        `<option value="${s.id_solicitud}">#${s.id_solicitud} - ${s.nombre_solicitante} (Falta $${Number(s.monto_faltante).toFixed(2)})</option>`
+      ).join("");
+    } else {
+      selectInv.innerHTML = '<option value="">Sin acceso al selector</option>';
+    }
+
+    // Llenar la tabla de pending - diferente según el rol
+    const tabla = document.getElementById("tablaPendientes");
+    
+    if (esSolicitante) {
+      // PARA SOLICITANTE: Mostrar SUS PROPIAS solicitudes usando el endpoint /api/solicitudes
+      const res = await apiFetch("/api/solicitudes", { method: "GET" });
+      const data = await res.json();
+      const lista = data.solicitudes || [];
+      
+      if (lista.length === 0) {
+        tabla.innerHTML = `<tr><td colspan="10" class="empty-state">No tienes solicitudes pendientes</td></tr>`;
+        return;
+      }
+      
+      // Mostrar solo las solicitudes del usuario actual con acciones según estado
+      tabla.innerHTML = lista.map(s => {
+        const puedeCancelar = s.estado === "PENDIENTE" || s.estado === "EN_FINANCIAMIENTO";
+        const tieneContrato = s.estado === "APROBADO" || s.estado === "FINALIZADO";
+        const sinAccion = !puedeCancelar && !tieneContrato;
+        const accionHtml = puedeCancelar
+          ? `<button class="btn btn-danger btn-sm" onclick="cancelarSolicitud(${s.id_solicitud})">Cancelar</button>`
+          : (tieneContrato
+            ? `<button class="btn btn-outline btn-sm" onclick="descargarPdfPrestamo(${s.id_solicitud})">PDF</button>`
+            : `<span class="muted-dash">—</span>`);
+        return `
+        <tr>
+          <td>#${s.id_solicitud}</td>
+          <td>${s.nombre_solicitante} (${s.clasificacion_riesgo})</td>
+          <td>${s.proposito}</td>
+          <td class="num">$${Number(s.monto_solicitado).toFixed(2)}</td>
+          <td class="num">$${Number(s.monto_cubierto || 0).toFixed(2)} (${s.porcentaje_cubierto ?? 0}%)</td>
+          <td class="num"><strong>$${Number(s.monto_faltante ?? s.monto_solicitado).toFixed(2)}</strong></td>
+          <td class="num">${s.tasa_interes}% / $${Number(s.monto_total_pagar).toFixed(2)}</td>
+          <td>${s.cantidad_inversionistas ?? 0}</td>
+          <td>${badgeEstado(s.estado)}</td>
+          <td class="acciones-td${sinAccion ? " acciones-empty" : ""}"><div class="table-actions${sinAccion ? " table-actions-center" : ""}">${accionHtml}</div></td>
+        </tr>
+      `;
+      }).join("");
+    } else {
+      // PARA INVERSIONISTA y ADMIN: View marketplace (comportamiento actual)
+      const res = await apiFetch("/api/solicitudes/pendientes");
+      const data = await res.json();
+      const lista = data.solicitudes || [];
+      
+      if (lista.length === 0) {
+        tabla.innerHTML = `<tr><td colspan="10" class="empty-state">No hay solicitudes pendientes disponibles</td></tr>`;
+        return;
+      }
+      
+      const puedeAprobar = esAdmin;
+      const puedeInvertir = esInversionista;
+
+      tabla.innerHTML = lista.map(s => `
+        <tr>
+          <td>#${s.id_solicitud}</td>
+          <td>${s.nombre_solicitante} (${s.clasificacion_riesgo})</td>
+          <td>${s.proposito}</td>
+          <td class="num">$${Number(s.monto_solicitado).toFixed(2)}</td>
+          <td class="num">$${Number(s.monto_cubierto || 0).toFixed(2)} (${s.porcentaje_cubierto ?? 0}%)</td>
+          <td class="num"><strong>$${Number(s.monto_faltante ?? s.monto_solicitado).toFixed(2)}</strong></td>
+          <td class="num">${s.tasa_interes ?? "-"}% / $${Number(s.monto_total_pagar || s.monto_solicitado).toFixed(2)}</td>
+          <td>${s.cantidad_inversionistas ?? 0}</td>
+          <td>${badgeEstado(s.estado)}</td>
+          <td class="acciones-td">
+            <div class="table-actions">
+              ${puedeAprobar ? `<button class="btn btn-accent btn-sm" onclick="aprobarPrestamo(${s.id_solicitud})">Aprobar</button>` : ""}
+              ${puedeInvertir ? `<button class="btn btn-outline btn-sm" onclick="seleccionarSolicitudInvertir(${s.id_solicitud})">Invertir</button>` : ""}
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+  }
+
+  function seleccionarSolicitudInvertir(idSolicitud) {
+    const selectInv = document.getElementById("invSolicitudSelect");
+    const montoInput = document.getElementById("invMonto");
+    const cardInv = document.getElementById("cardInvertir");
+    if (selectInv) selectInv.value = String(idSolicitud);
+    if (cardInv) cardInv.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (montoInput) montoInput.focus();
+  }
+
+  async function cancelarSolicitud(id_solicitud) {
+    if (!confirm("¿Estás seguro de cancelar esta solicitud?")) return;
+    
+    const res = await apiFetch(`/api/solicitudes/${id_solicitud}`, {
+      method: "DELETE",
+      credentials: "same-origin"
+    });
     const data = await res.json();
-    const lista = data.solicitudes || [];
-    const puedeAprobar = actorActual && actorActual.rol === "ADMIN";
-
-    document.getElementById("invSolicitudSelect").innerHTML = lista.map(s =>
-      `<option value="${s.id_solicitud}">#${s.id_solicitud} - ${s.nombre_solicitante} (Falta $${Number(s.monto_faltante).toFixed(2)})</option>`
-    ).join("");
-
-    document.getElementById("tablaPendientes").innerHTML = lista.map(s => `
-      <tr>
-        <td>#${s.id_solicitud}</td>
-        <td>${s.nombre_solicitante} (${s.clasificacion_riesgo})</td>
-        <td>${s.proposito}</td>
-        <td class="num">$${Number(s.monto_solicitado).toFixed(2)}</td>
-        <td class="num">$${Number(s.monto_cubierto).toFixed(2)} (${s.porcentaje_cubierto}%)</td>
-        <td class="num"><strong>$${Number(s.monto_faltante).toFixed(2)}</strong></td>
-        <td class="num">${s.tasa_interes}% / $${Number(s.monto_total_pagar).toFixed(2)}</td>
-        <td>${s.cantidad_inversionistas}</td>
-        <td>${badgeEstado(s.estado)}</td>
-        <td style="display:flex; gap:5px;">
-          ${puedeAprobar ? `<button class="btn btn-accent btn-sm" onclick="aprobarPrestamo(${s.id_solicitud})">Aprobar</button>` : ""}
-          ${puedeAprobar ? `<button class="btn btn-outline btn-sm" onclick="descargarPdfPrestamo(${s.id_solicitud})">PDF</button>` : ""}
-        </td>
-      </tr>
-    `).join("");
+    mostrarAlerta(data.ok ? data.mensaje : data.error, data.ok);
+    if (data.ok) {
+      await refrescarTodo();
+    }
   }
 
   async function invertirEnSolicitud() {
@@ -466,12 +900,12 @@
     const totalPagado = cuotas.reduce((suma, c) => suma + Number(c.monto_pagado || 0), 0);
 
     document.getElementById("resumenDetallePrestamo").innerHTML = `
-      <strong>Solicitante:</strong> ${s.nombre_solicitante} |
-      <strong>Capital:</strong> ${fmtDinero(s.monto_solicitado)} |
-      <strong>Total a Pagar:</strong> ${fmtDinero(s.monto_total_pagar)} |
-      <strong>Pagado:</strong> ${fmtDinero(totalPagado)} |
-      <strong>Falta por pagar:</strong> ${fmtDinero(totalPendiente)} |
-      <strong>Estado:</strong> ${badgeEstado(s.estado)}
+      <span class="loan-summary-item"><strong>Solicitante:</strong> ${s.nombre_solicitante}</span>
+      <span class="loan-summary-item"><strong>Capital:</strong> ${fmtDinero(s.monto_solicitado)}</span>
+      <span class="loan-summary-item"><strong>Total a Pagar:</strong> ${fmtDinero(s.monto_total_pagar)}</span>
+      <span class="loan-summary-item"><strong>Pagado:</strong> ${fmtDinero(totalPagado)}</span>
+      <span class="loan-summary-item"><strong>Falta por pagar:</strong> ${fmtDinero(totalPendiente)}</span>
+      <span class="loan-summary-item"><strong>Estado:</strong> ${badgeEstado(s.estado)}</span>
     `;
 
     document.getElementById("tablaDetalleCuotas").innerHTML = cuotas.map(c => `
@@ -546,7 +980,7 @@
             <td>${s.plazo_meses} m</td>
             <td>${badgeEstado(s.estado)}</td>
             <td>${s.fecha_solicitud}</td>
-            <td><button class="btn btn-outline btn-sm" onclick="descargarPdfPrestamo(${s.id_solicitud})">PDF</button></td>
+            <td class="acciones-td"><div class="table-actions"><button class="btn btn-outline btn-sm" onclick="descargarPdfPrestamo(${s.id_solicitud})">PDF</button></div></td>
           </tr>
         `).join("");
       }));
@@ -565,7 +999,7 @@
             <td class="num">${Number(inv.porcentaje_participacion).toFixed(2)}%</td>
             <td class="num"><strong>$${Number(inv.total_pagos_recibidos).toFixed(2)}</strong></td>
             <td>${badgeEstado(inv.estado_financiamiento)}</td>
-            <td><button class="btn btn-outline btn-sm" onclick="descargarPdfPrestamo(${inv.id_solicitud})">PDF</button></td>
+            <td class="acciones-td"><div class="table-actions"><button class="btn btn-outline btn-sm" onclick="descargarPdfPrestamo(${inv.id_solicitud})">PDF</button></div></td>
           </tr>
         `).join("");
       }));
@@ -582,7 +1016,7 @@
             <td>${p.nombre_solicitante}</td>
             <td class="num">$${Number(p.monto_pagado).toFixed(2)}</td>
             <td>${p.cuotas_cubiertas || "-"}</td>
-            <td><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${p.id_transaccion}" target="_blank">PDF</a></td>
+            <td class="acciones-td"><div class="table-actions"><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${p.id_transaccion}" target="_blank" rel="noopener">PDF</a></div></td>
           </tr>
         `).join("");
       }));
@@ -600,7 +1034,7 @@
             <td class="num">$${Number(distro.importe_bruto).toFixed(2)}</td>
             <td class="num">$${Number(distro.descuento_comision).toFixed(2)}</td>
             <td class="num"><strong>$${Number(distro.importe_neto).toFixed(2)}</strong></td>
-            <td><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${distro.id_transaccion}" target="_blank">PDF</a></td>
+            <td class="acciones-td"><div class="table-actions"><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${distro.id_transaccion}" target="_blank" rel="noopener">PDF</a></div></td>
           </tr>
         `).join("");
       }));
@@ -646,14 +1080,73 @@
   }
 
   async function refrescarTodo() {
-    await actualizarSaldoHeader();
-    await cargarMovimientos();
+    const esAdmin = Boolean(actorActual && actorActual.rol === "ADMIN");
+    if (!esAdmin) {
+      await actualizarSaldoHeader();
+      await cargarMovimientos();
+    }
     await cargarSolicitudesPendientes();
-    if (actorActual && (actorActual.rol === "SOLICITANTE" || actorActual.rol === "ADMIN")) {
+    if (actorActual && (actorActual.rol === "SOLICITANTE" || esAdmin)) {
       await cargarSelectPrestamosDetalle();
     }
     await cargarTodosLosHistoriales();
     await cargarVistaPreviaReporte();
+    if (esAdmin) {
+      await cargarRevisionesKYC();
+    } else {
+      await cargarVerificacion();
+    }
   }
 
   window.addEventListener("DOMContentLoaded", init);
+
+/* ==========================================================================
+   Mobile table card mode — añade data-label a celdas y activa .table-card
+   ========================================================================== */
+function initTableCardMode() {
+  const wraps = document.querySelectorAll(".table-wrap");
+  wraps.forEach(wrap => {
+    const table = wrap.querySelector("table");
+    if (!table) return;
+    const headers = Array.from(table.querySelectorAll("th")).map(th => th.textContent.trim());
+    table.querySelectorAll("tbody tr").forEach(row => {
+      row.querySelectorAll("td").forEach((cell, idx) => {
+        const label = headers[idx] || `Col ${idx + 1}`;
+        cell.setAttribute("data-label", label);
+      });
+    });
+  });
+  function checkMobile() {
+    const isMobile = window.innerWidth <= 720;
+    wraps.forEach(w => w.classList.toggle("table-card", isMobile));
+  }
+  checkMobile();
+  window.addEventListener("resize", checkMobile);
+}
+
+/* Llamar tras renderizar tablas */
+const _origCargarMovimientos = cargarMovimientos;
+cargarMovimientos = async function(...args) {
+  await _origCargarMovimientos.apply(this, args);
+  initTableCardMode();
+};
+const _origCargarSolicitudesPendientes = cargarSolicitudesPendientes;
+cargarSolicitudesPendientes = async function(...args) {
+  await _origCargarSolicitudesPendientes.apply(this, args);
+  initTableCardMode();
+};
+const _origCargarTodosLosHistoriales = cargarTodosLosHistoriales;
+cargarTodosLosHistoriales = async function(...args) {
+  await _origCargarTodosLosHistoriales.apply(this, args);
+  initTableCardMode();
+};
+const _origCargarVistaPreviaReporte = cargarVistaPreviaReporte;
+cargarVistaPreviaReporte = async function(...args) {
+  await _origCargarVistaPreviaReporte.apply(this, args);
+  initTableCardMode();
+};
+const _origCargarRevisionesKYC = cargarRevisionesKYC;
+cargarRevisionesKYC = async function(...args) {
+  await _origCargarRevisionesKYC.apply(this, args);
+  initTableCardMode();
+};

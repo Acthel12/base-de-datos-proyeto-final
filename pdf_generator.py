@@ -5,20 +5,35 @@ from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
 # ==============================================================================
-# Identidad visual Nexo (misma paleta que static/styles.css)
+# Identidad visual Nexo - Dual: amarillo (default) + rosa neón (neon theme)
 # ==============================================================================
-BG = (11, 14, 17)          # fondo
-CARD = (24, 26, 32)        # tarjetas
-CARD_ALT = (20, 23, 28)    # filas alternas
-HEADER_BG = (30, 35, 41)   # cabecera de tablas
-BORDER = (43, 49, 57)      # bordes
-TEXT = (234, 236, 239)     # texto principal
-MUTED = (154, 164, 178)    # texto secundario
-YELLOW = (240, 185, 11)    # acento principal
+
+# Paleta YELLOW (Nexo default / modo financiero)
+BG = (11, 14, 17)           # fondo oscuro
+CARD = (24, 26, 32)         # tarjetas
+CARD_ALT = (20, 23, 28)     # filas alternas
+HEADER_BG = (30, 35, 41)    # cabecera de tablas
+BORDER = (43, 49, 57)       # bordes
+TEXT = (234, 236, 239)      # texto principal
+MUTED = (154, 164, 178)     # texto secundario
+YELLOW = (240, 185, 11)     # acento principal
 YELLOW_LIGHT = (248, 209, 47)
-GREEN = (14, 203, 129)     # entradas / aprobado
-RED = (246, 70, 93)        # salidas / rechazado
-BLUE = (122, 167, 255)     # informativo
+GREEN = (14, 203, 129)      # entradas / aprobado
+RED = (246, 70, 93)         # salidas / rechazado
+BLUE = (122, 167, 255)      # informativo
+
+# Paleta NEON (Referencia / modo HUD cyberpunk)
+NEON_BG = (10, 5, 15)       # fondo oscuro neon
+NEON_CARD = (20, 10, 25)    # tarjetas neon
+NEON_CARD_ALT = (18, 8, 22) # filas alternas neon
+NEON_HEADER = (35, 15, 45)  # cabecera neon
+NEON_BORDER = (80, 40, 100) # bordes neon
+NEON_TEXT = (245, 230, 255) # texto principal neon
+NEON_MUTED = (160, 120, 180) # texto secundario neon
+NEON_ACCENT = (255, 20, 147) # rosa neón (acento principal)
+NEON_ACCENT_LIGHT = (255, 100, 180) # rosa claro
+NEON_CYAN = (0, 255, 255)   # cian neón
+NEON_GREEN = (0, 255, 130)  # verde neón
 
 LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          "static", "assets", "logo-256.jpg")
@@ -52,62 +67,148 @@ def _color_estado(valor):
     return BLUE
 
 
-class NexoPDF(FPDF):
-    """Documento A4 con la identidad visual de la plataforma Nexo."""
+def _color_estado_neon(valor):
+    """Versión neon del color de estado."""
+    estado = str(valor or "").upper()
+    if any(k in estado for k in ("ENTRADA", "APROBAD", "PAGAD", "ACTIVO",
+                                 "FINALIZAD", "LIQUIDAD", "COMPLETAD")):
+        return NEON_GREEN  # verde neón
+    if any(k in estado for k in ("SALIDA", "RECHAZAD", "VENCID", "CANCELAD", "ANULAD")):
+        return RED
+    if any(k in estado for k in ("PENDIENTE", "FINANCIAMIENTO", "PARCIAL", "COMPROMETID")):
+        return NEON_CYAN    # cian
+    return NEON_ACCENT
 
-    def __init__(self, etiqueta="DOCUMENTO"):
+
+class NexoPDF(FPDF):
+    """Documento A4 con la identidad visual de la plataforma Nexo.
+    Soporta modo dual: amarillo (default) y neon (tema activado)."""
+
+    def __init__(self, etiqueta="DOCUMENTO", modo="yellow"):
         super().__init__(orientation="P", unit="mm", format="A4")
         self.etiqueta = _txt(etiqueta).upper()
         self.set_auto_page_break(auto=True, margin=18)
         self.set_margins(14, 31, 14)
         self.alias_nb_pages()
+        self.modo = modo  # "yellow" o "neon"
+
+    # --------------------------------------------------------------------------
+    # Mapeo de colores por modo
+    # --------------------------------------------------------------------------
+    def _usar_neon(self):
+        return self.modo == "neon"
+
+    def _bg(self):
+        if self._usar_neon():
+            return NEON_BG
+        return BG
+
+    def _card(self):
+        if self._usar_neon():
+            return NEON_CARD
+        return CARD
+
+    def _card_alt(self):
+        if self._usar_neon():
+            return NEON_CARD_ALT
+        return CARD_ALT
+
+    def _header_bg(self):
+        if self._usar_neon():
+            return NEON_HEADER
+        return HEADER_BG
+
+    def _border(self):
+        if self._usar_neon():
+            return NEON_BORDER
+        return BORDER
+
+    def _text(self):
+        if self._usar_neon():
+            return NEON_TEXT
+        return TEXT
+
+    def _muted(self):
+        if self._usar_neon():
+            return NEON_MUTED
+        return MUTED
+
+    def _accent(self):
+        """Color acento principal: amarillo en modo yellow, rosa neón en modo neon."""
+        if self._usar_neon():
+            return NEON_ACCENT
+        return YELLOW
+
+    def _accent_light(self):
+        """Color acento luz: cian en modo neon, amarillo claro en modo yellow."""
+        if self._usar_neon():
+            return NEON_CYAN
+        return YELLOW_LIGHT
+
+    def _red(self):
+        return RED
+
+    def _green(self):
+        if self._usar_neon():
+            return NEON_GREEN
+        return GREEN
+
+    def _blue(self):
+        if self._usar_neon():
+            return NEON_CYAN
+        return BLUE
+
+    def _color_estado(self, valor):
+        if self._usar_neon():
+            return _color_estado_neon(valor)
+        return _color_estado(valor)
 
     # --------------------------------------------------------------------------
     # Cabecera y pie de página
     # --------------------------------------------------------------------------
     def header(self):
         # Fondo completo de la página
-        self.set_fill_color(*BG)
+        self.set_fill_color(*self._bg())
         self.rect(0, 0, self.w, self.h, style="F")
 
         # Línea de acento superior
-        self.set_fill_color(*YELLOW)
+        self.set_fill_color(*self._accent())
         self.rect(0, 0, self.w, 1.2, style="F")
 
         # Marca: logo oficial de Nexo, con respaldo si el archivo no existe
         if os.path.exists(LOGO_PATH):
             self.image(LOGO_PATH, x=14, y=9.5, w=11, h=11)
         else:
-            self.set_fill_color(*YELLOW)
+            self.set_fill_color(*self._accent())
             self.rect(14, 9.5, 11, 11, style="F", round_corners=True, corner_radius=2.6)
             self.set_font("Helvetica", "B", 10)
-            self.set_text_color(*BG)
+            self.set_text_color(*self._bg())
             self.set_xy(14, 11.1)
             self.cell(11, 7, "N", align="C")
 
         self.set_xy(28, 9.8)
         self.set_font("Helvetica", "B", 13)
-        self.set_text_color(*TEXT)
+        self.set_text_color(*self._text())
         self.cell(40, 6, "Nexo", align="L")
 
         self.set_xy(28, 15.8)
         self.set_font("Helvetica", "B", 5.8)
-        self.set_text_color(*MUTED)
+        self.set_text_color(*self._muted())
         self.cell(40, 3.5, "PRÉSTAMOS P2P", align="L")
 
         # Etiqueta del documento y fecha
         self.set_xy(110, 9.8)
         self.set_font("Helvetica", "B", 6.2)
-        self.set_text_color(*YELLOW)
+        self.set_text_color(*self._accent())
         self.cell(86, 4, self.etiqueta, align="R")
 
         self.set_xy(110, 14.8)
         self.set_font("Helvetica", "", 6.6)
-        self.set_text_color(*MUTED)
+        self.set_text_color(*self._muted())
         self.cell(86, 4, _txt(datetime.now().strftime("%d/%m/%Y  %H:%M")), align="R")
 
         # Separador
-        self.set_draw_color(*BORDER)
+        self.set_draw_color(*self._border())
         self.set_line_width(0.3)
         self.line(14, 25, 196, 25)
         self.set_line_width(0.2)
@@ -116,40 +217,42 @@ class NexoPDF(FPDF):
         self.set_xy(self.l_margin, self.t_margin)
 
     def footer(self):
-        self.set_draw_color(*BORDER)
+        self.set_draw_color(*self._border())
         self.set_line_width(0.2)
         self.line(14, self.h - 15, 196, self.h - 15)
 
         self.set_y(self.h - 13)
         self.set_font("Helvetica", "", 6.4)
-        self.set_text_color(*MUTED)
+        self.set_text_color(*self._muted())
         self.cell(0, 4, "Nexo · Documento generado automáticamente", align="L")
 
         self.set_y(self.h - 13)
         self.cell(0, 4, _txt(f"Página {self.page_no()} de {{nb}}"), align="R")
 
     # --------------------------------------------------------------------------
-    # Componentes
+    # Componentes originales
     # --------------------------------------------------------------------------
     def titulo_documento(self, titulo, subtitulo=None):
         self.set_font("Helvetica", "B", 15)
-        self.set_text_color(*TEXT)
+        self.set_text_color(*self._text())
         self.multi_cell(0, 7, _txt(titulo),
                         new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         if subtitulo:
             self.set_font("Helvetica", "", 7.8)
-            self.set_text_color(*MUTED)
+            self.set_text_color(*self._muted())
             self.multi_cell(0, 4.3, _txt(subtitulo),
                             new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         self.ln(2)
 
-    def badge(self, texto, x, y, color=YELLOW, text_color=BG):
+    def badge(self, texto, x, y, color=None, text_color=None):
         etiqueta = _txt(texto).upper()
         self.set_font("Helvetica", "B", 6.2)
         ancho = self.get_string_width(etiqueta) + 7
-        self.set_fill_color(*color)
+        badge_color = color if color is not None else self._accent()
+        self.set_fill_color(*badge_color)
         self.rect(x, y, ancho, 5.2, style="F", round_corners=True, corner_radius=2.6)
-        self.set_text_color(*text_color)
+        tc = text_color if text_color is not None else self._bg()
+        self.set_text_color(*tc)
         self.set_xy(x, y + 1.0)
         self.cell(ancho, 3.2, etiqueta, align="C")
         return ancho
@@ -159,14 +262,14 @@ class NexoPDF(FPDF):
             self.add_page()
         self.ln(1)
         y = self.get_y()
-        self.set_fill_color(*YELLOW)
+        self.set_fill_color(*self._accent())
         self.rect(self.l_margin, y + 0.7, 1.4, 4.8, style="F")
         self.set_xy(self.l_margin + 4, y)
         self.set_font("Helvetica", "B", 6.8)
-        self.set_text_color(*YELLOW)
+        self.set_text_color(*self._accent())
         self.cell(8, 6, f"{numero:02d}")
         self.set_font("Helvetica", "B", 9)
-        self.set_text_color(*TEXT)
+        self.set_text_color(*self._text())
         self.cell(0, 6, _txt(titulo), ln=True)
         self.ln(2)
 
@@ -181,8 +284,8 @@ class NexoPDF(FPDF):
 
         for i, (etiqueta, valor, acento) in enumerate(items):
             x = self.l_margin + i * (ancho + gap)
-            self.set_fill_color(*CARD)
-            self.set_draw_color(*BORDER)
+            self.set_fill_color(*self._card())
+            self.set_draw_color(*self._border())
             self.rect(x, y, ancho, alto, style="DF", round_corners=True, corner_radius=2.5)
 
             self.set_fill_color(*acento)
@@ -190,12 +293,12 @@ class NexoPDF(FPDF):
 
             self.set_xy(x + 7, y + 3.5)
             self.set_font("Helvetica", "B", 5.5)
-            self.set_text_color(*MUTED)
+            self.set_text_color(*self._muted())
             self.cell(ancho - 10, 3, _txt(etiqueta).upper())
 
             self.set_xy(x + 7, y + 8.5)
             self.set_font("Helvetica", "B", 11)
-            self.set_text_color(*TEXT)
+            self.set_text_color(*self._text())
             self.cell(ancho - 10, 6.5, _clip(self, valor, ancho - 10))
 
         self.set_y(y + alto + 3)
@@ -209,8 +312,8 @@ class NexoPDF(FPDF):
         alto = pad * 2 + alto_fila * len(filas)
 
         y = self.get_y()
-        self.set_fill_color(*CARD)
-        self.set_draw_color(*BORDER)
+        self.set_fill_color(*self._card())
+        self.set_draw_color(*self._border())
         self.rect(x, y, w, alto, style="DF", round_corners=True, corner_radius=2.5)
 
         col_w = (w - pad * 2) / 2
@@ -218,12 +321,12 @@ class NexoPDF(FPDF):
             ry = y + pad + i * alto_fila
             for j, par in enumerate(pares):
                 etiqueta, valor = par[0], par[1]
-                color = par[2] if len(par) > 2 else TEXT
+                color = par[2] if len(par) > 2 else self._text()
                 cx = x + pad + j * col_w
 
                 self.set_xy(cx, ry)
                 self.set_font("Helvetica", "B", 5.4)
-                self.set_text_color(*MUTED)
+                self.set_text_color(*self._muted())
                 self.cell(col_w - 3, 3, _txt(etiqueta).upper())
 
                 self.set_xy(cx, ry + 3.4)
@@ -232,17 +335,17 @@ class NexoPDF(FPDF):
                 self.cell(col_w - 3, 4.5, _clip(self, valor, col_w - 3))
 
             if i < len(filas) - 1:
-                self.set_draw_color(*BORDER)
+                self.set_draw_color(*self._border())
                 self.line(x + pad, ry + alto_fila - 2.4, x + w - pad, ry + alto_fila - 2.4)
 
         self.set_y(y + alto + 3)
 
     def nota(self, etiqueta, valor):
         self.set_font("Helvetica", "B", 5.4)
-        self.set_text_color(*MUTED)
+        self.set_text_color(*self._muted())
         self.cell(0, 3.5, _txt(etiqueta).upper(), ln=True)
         self.set_font("Helvetica", "", 8)
-        self.set_text_color(*TEXT)
+        self.set_text_color(*self._text())
         self.multi_cell(0, 4.3, _txt(valor),
                         new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         self.ln(2)
@@ -250,28 +353,28 @@ class NexoPDF(FPDF):
     def nota_final(self, texto):
         self.ln(1)
         self.set_font("Helvetica", "I", 6.2)
-        self.set_text_color(*MUTED)
+        self.set_text_color(*self._muted())
         self.multi_cell(0, 4, _txt(texto),
                         new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     # --------------------------------------------------------------------------
-    # Tablas
+    # Tablas originales
     # --------------------------------------------------------------------------
     def _tabla_header(self, columnas):
         self.set_font("Helvetica", "B", 6.4)
-        self.set_text_color(*YELLOW)
-        self.set_fill_color(*HEADER_BG)
-        self.set_draw_color(*BORDER)
+        self.set_text_color(*self._accent())
+        self.set_fill_color(*self._header_bg())
+        self.set_draw_color(*self._border())
         for titulo, ancho, align in columnas:
             self.cell(ancho, 7, _txt(titulo).upper(), border="B", fill=True, align=align)
         self.ln(7)
 
     def _tabla_fila(self, columnas, fila, indice):
         self.set_font("Helvetica", "", 7.2)
-        self.set_fill_color(*(CARD if indice % 2 == 0 else CARD_ALT))
-        self.set_draw_color(*BORDER)
+        self.set_fill_color(*(self._card() if indice % 2 == 0 else self._card_alt()))
+        self.set_draw_color(*self._border())
         for (titulo, ancho, align), valor in zip(columnas, fila):
-            color = TEXT
+            color = self._text()
             if isinstance(valor, tuple):
                 valor, color = valor
             self.set_text_color(*color)
@@ -283,8 +386,8 @@ class NexoPDF(FPDF):
         self._tabla_header(columnas)
         if not filas:
             self.set_font("Helvetica", "I", 7.5)
-            self.set_text_color(*MUTED)
-            self.set_fill_color(*CARD)
+            self.set_text_color(*self._muted())
+            self.set_fill_color(*self._card())
             total_w = sum(c[1] for c in columnas)
             self.cell(total_w, 7, _txt("Sin registros para mostrar."),
                       border="B", fill=True, align="C", ln=True)
@@ -300,119 +403,12 @@ class NexoPDF(FPDF):
 
 
 # ==============================================================================
-# PDF 1: Ficha completa de préstamo con inversionistas y cronograma
+# Funciones de compatibilidad para app.py (firmas originales + modo opcional)
 # ==============================================================================
-def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas):
-    codigo = solicitud.get("codigo_contrato") or f"#{solicitud['id_solicitud']}"
-    estado = solicitud["estado"]
 
-    def pendiente_cuota(c):
-        total = float(c["monto_cuota_total"] or 0) + float(c["monto_mora"] or 0)
-        return max(total - float(c["monto_pagado"] or 0), 0)
-
-    total_pagado = sum(float(c["monto_pagado"] or 0) for c in cuotas)
-    total_pendiente = sum(pendiente_cuota(c) for c in cuotas)
-
-    pdf = NexoPDF("FICHA DE PRÉSTAMO")
-    pdf.add_page()
-    pdf.titulo_documento(
-        "Ficha del préstamo",
-        f"Contrato {codigo} · Solicitud #{solicitud['id_solicitud']}",
-    )
-    pdf.badge(estado, pdf.l_margin, pdf.get_y(), _color_estado(estado))
-    pdf.ln(8)
-
-    pdf.kpis([
-        ("Monto solicitado", f"${solicitud['monto_solicitado']:,.2f}", YELLOW),
-        ("Total a pagar", f"${solicitud['monto_total_pagar']:,.2f}", GREEN),
-        ("Tasa de interés", f"{solicitud['tasa_interes']}%", BLUE),
-        ("Plazo", f"{solicitud['plazo_meses']} meses", YELLOW_LIGHT),
-    ])
-
-    pdf.seccion(1, "Información general")
-    pdf.info_card([
-        [
-            ("Solicitante", solicitud["nombre_solicitante"]),
-            ("Riesgo crediticio", f"Clase {solicitud['clasificacion_riesgo']}"),
-        ],
-        [
-            ("Estado", estado, _color_estado(estado)),
-            ("Fecha de solicitud", solicitud["fecha_solicitud"]),
-        ],
-        [
-            ("Monto cubierto", f"${solicitud['monto_cubierto']:,.2f}"),
-            ("Monto faltante", f"${max(float(solicitud['monto_solicitado']) - float(solicitud['monto_cubierto']), 0):,.2f}"),
-        ],
-        [
-            ("Total pagado", f"${total_pagado:,.2f}", GREEN),
-            ("Total pendiente", f"${total_pendiente:,.2f}", YELLOW),
-        ],
-    ])
-    pdf.nota("Propósito del préstamo", solicitud["proposito"])
-
-    pdf.seccion(2, "Inversionistas participantes")
-    columnas = [
-        ("ID Fin.", 18, "C"),
-        ("Inversionista", 62, "L"),
-        ("Monto invertido", 34, "R"),
-        ("% Part.", 26, "R"),
-        ("Estado", 42, "C"),
-    ]
-    filas = [
-        [
-            f"#{inv['id_financiamiento']}",
-            inv["nombre_inversionista"],
-            f"${inv['monto_invertido']:,.2f}",
-            f"{float(inv['porcentaje_participacion']):.2f}%",
-            (inv["estado"], _color_estado(inv["estado"])),
-        ]
-        for inv in inversionistas
-    ]
-    pdf.tabla(columnas, filas)
-
-    if cuotas:
-        pdf.seccion(3, "Cronograma de cuotas")
-        columnas = [
-            ("Cuota", 14, "C"),
-            ("Vencimiento", 27, "C"),
-            ("Capital", 24, "R"),
-            ("Interés", 24, "R"),
-            ("Total", 24, "R"),
-            ("Pagado", 24, "R"),
-            ("Falta", 23, "R"),
-            ("Estado", 22, "C"),
-        ]
-        filas = [
-            [
-                f"#{c['numero_cuota']}",
-                str(c["fecha_vencimiento"]),
-                f"${c['abono_capital']:,.2f}",
-                f"${c['pago_interes']:,.2f}",
-                f"${float(c['monto_cuota_total'] or 0) + float(c['monto_mora'] or 0):,.2f}",
-                f"${c['monto_pagado']:,.2f}",
-                f"${pendiente_cuota(c):,.2f}",
-                (c["estado_cuota"], _color_estado(c["estado_cuota"])),
-            ]
-            for c in cuotas
-        ]
-        pdf.tabla(columnas, filas)
-
-    pdf.nota_final(
-        "Documento informativo generado por Nexo. Las cifras corresponden a la "
-        "información registrada en la plataforma al momento de la descarga."
-    )
-
-    buffer = io.BytesIO()
-    pdf.output(buffer)
-    buffer.seek(0)
-    return buffer
-
-
-# ==============================================================================
-# PDF 2: Comprobante individual de movimiento o pago
-# ==============================================================================
-def generar_pdf_comprobante(movimiento):
-    pdf = NexoPDF("COMPROBANTE")
+def generar_pdf_comprobante(movimiento, modo="yellow"):
+    """Genera un comprobante de operación individual."""
+    pdf = NexoPDF("COMPROBANTE", modo=modo)
     pdf.add_page()
     pdf.titulo_documento(
         "Comprobante de operación",
@@ -423,36 +419,36 @@ def generar_pdf_comprobante(movimiento):
     y = pdf.get_y()
     w = pdf.w - pdf.l_margin - pdf.r_margin
     alto = 36
-    pdf.set_fill_color(*CARD)
-    pdf.set_draw_color(*BORDER)
+    pdf.set_fill_color(*pdf._card())
+    pdf.set_draw_color(*pdf._border())
     pdf.rect(pdf.l_margin, y, w, alto, style="DF", round_corners=True, corner_radius=3)
 
     pdf.set_xy(pdf.l_margin + 6, y + 5)
     pdf.set_font("Helvetica", "B", 5.8)
-    pdf.set_text_color(*MUTED)
+    pdf.set_text_color(*pdf._muted())
     pdf.cell(80, 3, "MONTO DE LA OPERACIÓN")
 
     pdf.set_xy(pdf.l_margin + 6, y + 9)
     pdf.set_font("Helvetica", "B", 20)
-    pdf.set_text_color(*TEXT)
+    pdf.set_text_color(*pdf._text())
     pdf.cell(90, 9, f"${movimiento['monto']:,.2f}")
 
     pdf.set_xy(pdf.l_margin + 6, y + 24)
     pdf.set_font("Helvetica", "", 8)
-    pdf.set_text_color(*MUTED)
+    pdf.set_text_color(*pdf._muted())
     pdf.cell(100, 4, _txt(movimiento["tipo_operacion"]))
 
     efecto = movimiento["tipo_efecto"]
-    pdf.badge(efecto, 150, y + 6, color=_color_estado(efecto))
+    pdf.badge(efecto, 150, y + 6, color=pdf._color_estado(efecto))
 
     pdf.set_xy(120, y + 18)
     pdf.set_font("Helvetica", "B", 5.4)
-    pdf.set_text_color(*MUTED)
+    pdf.set_text_color(*pdf._muted())
     pdf.cell(70, 3, "ACTOR", align="R")
 
     pdf.set_xy(120, y + 21)
     pdf.set_font("Helvetica", "", 7.5)
-    pdf.set_text_color(*TEXT)
+    pdf.set_text_color(*pdf._text())
     pdf.cell(70, 4, _clip(pdf, movimiento["nombre_usuario"], 70), align="R")
 
     pdf.set_y(y + alto + 4)
@@ -489,11 +485,116 @@ def generar_pdf_comprobante(movimiento):
     return buffer
 
 
-# ==============================================================================
-# PDF 3: Resumen filtrado de pagos, inversiones, comisiones y préstamos
-# ==============================================================================
-def generar_pdf_resumen_plataforma(registros, descripcion_filtro):
-    pdf = NexoPDF("REPORTE CONSOLIDADO")
+def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="yellow"):
+    """Genera un PDF completo de un préstamo (ficha detallada)."""
+    codigo = solicitud.get("codigo_contrato") or f"#{solicitud['id_solicitud']}"
+    estado = solicitud["estado"]
+
+    def pendiente_cuota(c):
+        total = float(c["monto_cuota_total"] or 0) + float(c["monto_mora"] or 0)
+        return max(total - float(c["monto_pagado"] or 0), 0)
+
+    total_pagado = sum(float(c["monto_pagado"] or 0) for c in cuotas)
+    total_pendiente = sum(pendiente_cuota(c) for c in cuotas)
+
+    pdf = NexoPDF("FICHA DE PRÉSTAMO", modo=modo)
+    pdf.add_page()
+    pdf.titulo_documento(
+        "Ficha del préstamo",
+        f"Contrato {codigo} · Solicitud #{solicitud['id_solicitud']}",
+    )
+    pdf.badge(estado, pdf.l_margin, pdf.get_y(), color=pdf._color_estado(estado))
+    pdf.ln(8)
+
+    pdf.kpis([
+        ("Monto solicitado", f"${solicitud['monto_solicitado']:,.2f}", pdf._accent()),
+        ("Total a pagar", f"${solicitud['monto_total_pagar']:,.2f}", pdf._green()),
+        ("Tasa de interés", f"{solicitud['tasa_interes']}%", pdf._blue()),
+        ("Plazo", f"{solicitud['plazo_meses']} meses", pdf._accent_light()),
+    ])
+
+    pdf.seccion(1, "Información general")
+    pdf.info_card([
+        [
+            ("Solicitante", solicitud["nombre_solicitante"]),
+            ("Riesgo crediticio", f"Clase {solicitud['clasificacion_riesgo']}"),
+        ],
+        [
+            ("Estado", estado, pdf._color_estado(estado)),
+            ("Fecha de solicitud", solicitud["fecha_solicitud"]),
+        ],
+        [
+            ("Monto cubierto", f"${solicitud['monto_cubierto']:,.2f}"),
+            ("Monto faltante", f"${max(float(solicitud['monto_solicitado']) - float(solicitud['monto_cubierto']), 0):,.2f}"),
+        ],
+        [
+            ("Total pagado", f"${total_pagado:,.2f}", pdf._green()),
+            ("Total pendiente", f"${total_pendiente:,.2f}", pdf._accent()),
+        ],
+    ])
+    pdf.nota("Propósito del préstamo", solicitud["proposito"])
+
+    pdf.seccion(2, "Inversionistas participantes")
+    columnas = [
+        ("ID Fin.", 18, "C"),
+        ("Inversionista", 62, "L"),
+        ("Monto invertido", 34, "R"),
+        ("% Part.", 26, "R"),
+        ("Estado", 42, "C"),
+    ]
+    filas = [
+        [
+            f"#{inv['id_financiamiento']}",
+            inv["nombre_inversionista"],
+            f"${inv['monto_invertido']:,.2f}",
+            f"{float(inv['porcentaje_participacion']):.2f}%",
+            (inv["estado"], pdf._color_estado(inv["estado"])),
+        ]
+        for inv in inversionistas
+    ]
+    pdf.tabla(columnas, filas)
+
+    if cuotas:
+        pdf.seccion(3, "Cronograma de cuotas")
+        columnas = [
+            ("Cuota", 14, "C"),
+            ("Vencimiento", 27, "C"),
+            ("Capital", 24, "R"),
+            ("Interés", 24, "R"),
+            ("Total", 24, "R"),
+            ("Pagado", 24, "R"),
+            ("Falta", 23, "R"),
+            ("Estado", 22, "C"),
+        ]
+        filas = [
+            [
+                f"#{c['numero_cuota']}",
+                str(c["fecha_vencimiento"]),
+                f"${c['abono_capital']:,.2f}",
+                f"${c['pago_interes']:,.2f}",
+                f"${float(c['monto_cuota_total'] or 0) + float(c['monto_mora'] or 0):,.2f}",
+                f"${c['monto_pagado']:,.2f}",
+                f"${pendiente_cuota(c):,.2f}",
+                (c["estado_cuota"], pdf._color_estado(c["estado_cuota"])),
+            ]
+            for c in cuotas
+        ]
+        pdf.tabla(columnas, filas)
+
+    pdf.nota_final(
+        "Documento informativo generado por Nexo. Las cifras corresponden a la "
+        "información registrada en la plataforma al momento de la descarga."
+    )
+
+    buffer = io.BytesIO()
+    pdf.output(buffer)
+    buffer.seek(0)
+    return buffer
+
+
+def generar_pdf_resumen_plataforma(registros, descripcion_filtro, modo="yellow"):
+    """Genera un reporte consolidado filtrado de la plataforma."""
+    pdf = NexoPDF("REPORTE CONSOLIDADO", modo=modo)
     pdf.add_page()
     pdf.titulo_documento("Reporte consolidado", descripcion_filtro)
 
@@ -503,10 +604,10 @@ def generar_pdf_resumen_plataforma(registros, descripcion_filtro):
     tot_comisiones = sum(float(r["comision_retenida"]) for r in registros)
 
     pdf.kpis([
-        ("Préstamos", f"${tot_prestamos:,.2f}", YELLOW),
-        ("Inversiones", f"${tot_inversiones:,.2f}", GREEN),
-        ("Pagos de cuotas", f"${tot_pagos:,.2f}", BLUE),
-        ("Comisiones", f"${tot_comisiones:,.2f}", YELLOW_LIGHT),
+        ("Préstamos", f"${tot_prestamos:,.2f}", pdf._accent()),
+        ("Inversiones", f"${tot_inversiones:,.2f}", pdf._green()),
+        ("Pagos de cuotas", f"${tot_pagos:,.2f}", pdf._blue()),
+        ("Comisiones", f"${tot_comisiones:,.2f}", pdf._accent_light()),
     ])
 
     pdf.seccion(1, "Detalle de operaciones")
