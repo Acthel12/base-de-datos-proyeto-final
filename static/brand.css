@@ -1,0 +1,132 @@
+@import url('https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+:root {
+  /* Tipografía */
+  --font-display: 'Arimo', system-ui, -apple-system, sans-serif;
+  --font-body: 'Arimo', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Paleta oficial TODO Credito */
+  --tc-blue: #2E59C6;
+  --tc-blue-hover: #2447A0;
+  --tc-blue-soft: rgba(46, 89, 198, 0.16);
+  --tc-green: #28B446;
+  --tc-green-hover: #21963A;
+  --tc-green-soft: rgba(40, 180, 70, 0.16);
+  --tc-amber: #EEB043;
+  --tc-amber-soft: rgba(238, 176, 67, 0.16);
+  --tc-red: #EE2E45;
+  --tc-red-soft: rgba(238, 46, 69, 0.16);
+  --tc-carbon: #212121;
+  --tc-smoke: #EBEBEB;
+
+  /* Tokens semánticos Dark Mode (por defecto) */
+  --tc-bg-app: #212121;
+  --tc-bg-surface: #2A2A2A;
+  --tc-bg-elevated: #333333;
+  --tc-border: rgba(235, 235, 235, 0.12);
+  --tc-text-primary: #EBEBEB;
+  --tc-text-strong: #FFFFFF;
+  --tc-text-muted: #A3A3A3;
+
+  /* Radios */
+  --tc-radius-sm: 6px;
+  --tc-radius-md: 12px;
+  --tc-radius-lg: 16px;
+  --tc-radius-pill: 9999px;
+}
+
+[data-theme="light"] {
+  --tc-bg-app: #EBEBEB;
+  --tc-bg-surface: #FFFFFF;
+  --tc-bg-elevated: #F5F5F5;
+  --tc-border: rgba(33, 33, 33, 0.12);
+  --tc-text-primary: #212121;
+  --tc-text-strong: #111111;
+  --tc-text-muted: #5C5C5C;
+}
+
+/* Logos */
+.tc-logo-nav {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+}
+
+.tc-logo-login {
+  height: 48px;
+  width: auto;
+  display: block;
+  margin: 0 auto 16px;
+}
+
+.tc-isotipo {
+  height: 30px;
+  width: 30px;
+  object-fit: contain;
+}
+
+.tc-isotipo-sm {
+  height: 20px;
+  width: 20px;
+  object-fit: contain;
+}
+
+/* Tipografía */
+.tc-heading {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tc-amount {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.tc-code {
+  font-family: var(--font-mono);
+}
+
+/* Botones */
+.tc-btn-primary {
+  background: var(--tc-blue);
+  color: #FFFFFF;
+}
+
+.tc-btn-success {
+  background: var(--tc-green);
+  color: #FFFFFF;
+}
+
+.tc-btn-warning {
+  background: var(--tc-amber);
+  color: #212121;
+}
+
+.tc-btn-danger {
+  background: var(--tc-red);
+  color: #FFFFFF;
+}
+
+/* Badges de estado */
+.tc-badge-success {
+  background: var(--tc-green-soft);
+  color: var(--tc-green);
+}
+
+.tc-badge-warning {
+  background: var(--tc-amber-soft);
+  color: var(--tc-amber);
+}
+
+.tc-badge-danger {
+  background: var(--tc-red-soft);
+  color: var(--tc-red);
+}
+
+.tc-badge-info {
+  background: var(--tc-blue-soft);
+  color: var(--tc-blue);
+}
