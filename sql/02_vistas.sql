@@ -29,7 +29,7 @@ INNER JOIN usuarios u
 LEFT JOIN financiamientos f 
     ON sp.id_solicitud = f.id_solicitud
 WHERE sp.estado IN ('PENDIENTE', 'EN_FINANCIAMIENTO')
-   OR (sp.estado NOT IN ('APROBADO', 'RECHAZADO', 'FINALIZADO') AND sp.monto_cubierto < sp.monto_solicitado)
+   OR (sp.estado NOT IN ('APROBADO', 'RECHAZADO', 'FINALIZADO', 'CANCELADO') AND sp.monto_cubierto < sp.monto_solicitado)
 GROUP BY 
     sp.id_solicitud,
     sp.codigo_contrato,

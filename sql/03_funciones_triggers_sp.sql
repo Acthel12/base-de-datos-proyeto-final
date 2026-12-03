@@ -106,15 +106,22 @@ CREATE TRIGGER trg_financiamientos_before_insert
 BEFORE INSERT ON financiamientos
 FOR EACH ROW
 BEGIN
+    DECLARE v_id_solicitante INT;
     DECLARE v_monto_solicitado DECIMAL(12, 2);
     DECLARE v_monto_cubierto DECIMAL(12, 2);
     DECLARE v_estado VARCHAR(25);
     DECLARE v_saldo_inv DECIMAL(12, 2);
 
-    SELECT monto_solicitado, monto_cubierto, estado
-    INTO v_monto_solicitado, v_monto_cubierto, v_estado
+    SELECT id_solicitante, monto_solicitado, monto_cubierto, estado
+    INTO v_id_solicitante, v_monto_solicitado, v_monto_cubierto, v_estado
     FROM solicitudes_prestamo
-    WHERE id_solicitud = NEW.id_solicitud;
+    WHERE id_solicitud = NEW.id_solicitud
+    FOR UPDATE;
+
+    IF v_id_solicitante = NEW.id_inversionista THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'No puedes financiar tu propia solicitud de préstamo.';
+    END IF;
 
     IF v_estado NOT IN ('PENDIENTE', 'EN_FINANCIAMIENTO') THEN
         SIGNAL SQLSTATE '45000'
@@ -128,7 +135,8 @@ BEGIN
 
     SELECT saldo_disponible INTO v_saldo_inv
     FROM billeteras
-    WHERE id_usuario = NEW.id_inversionista;
+    WHERE id_usuario = NEW.id_inversionista
+    FOR UPDATE;
 
     IF v_saldo_inv < NEW.monto_invertido THEN
         SIGNAL SQLSTATE '45000'
@@ -405,6 +413,7 @@ BEGIN
     DECLARE v_id_tx_dist INT;
 
     DECLARE v_cuotas_restantes INT;
+    DECLARE v_admin_id INT DEFAULT NULL;
     DECLARE v_fin_cursor INT DEFAULT 0;
 
     DECLARE cur_cuotas CURSOR FOR
@@ -513,6 +522,12 @@ BEGIN
     SET v_total_aplicado = p_monto_pago - v_remanente;
 
     -- 3. Repartir proporcionalmente a cada inversionista usando la función de reparto
+    SELECT id_usuario INTO v_admin_id
+    FROM usuarios
+    WHERE rol = 'ADMIN'
+    ORDER BY id_usuario ASC
+    LIMIT 1;
+
     SET v_fin_cursor = 0;
     OPEN cur_financiamientos;
     bucle_reparto: LOOP
@@ -546,6 +561,18 @@ BEGIN
         ) VALUES (
             v_id_tx_dist, v_fin_id, v_importe_bruto, v_comision, v_importe_neto
         );
+
+        -- Acredita la comisión retenida (2%) a la cuenta administrativa de la plataforma
+        IF v_comision > 0 AND v_admin_id IS NOT NULL THEN
+            INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
+            VALUES (
+                v_admin_id,
+                p_id_solicitud,
+                'COMISION_PLATAFORMA',
+                v_comision,
+                CONCAT('Comisión plataforma 2% - Financiamiento #', v_fin_id)
+            );
+        END IF;
     END LOOP;
     CLOSE cur_financiamientos;
 

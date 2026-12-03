@@ -1,5 +1,15 @@
   let actorActual = null;
 
+  function escapeHtml(valor) {
+    if (valor === null || valor === undefined) return "";
+    return String(valor)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   async function apiFetch(url, options = {}) {
     const res = await fetch(url, { credentials: "same-origin", ...options });
     if (res.status === 401) {
@@ -244,7 +254,7 @@
       INVERSIONISTA: "Inversionista"
     };
     const tabsPorRol = {
-      ADMIN: ["tab-solicitudes", "tab-revision-kyc", "tab-pagos", "tab-historiales", "tab-reportes"],
+      ADMIN: ["tab-billetera", "tab-solicitudes", "tab-revision-kyc", "tab-pagos", "tab-historiales", "tab-reportes"],
       SOLICITANTE: ["tab-billetera", "tab-verificacion", "tab-solicitudes", "tab-pagos", "tab-historiales", "tab-reportes"],
       INVERSIONISTA: ["tab-billetera", "tab-verificacion", "tab-solicitudes", "tab-historiales", "tab-reportes"]
     };
@@ -268,6 +278,12 @@
     document.getElementById("cardSolicitudesAbiertas").hidden = false;
     document.getElementById("btnVerTodosMov").hidden = rol !== "ADMIN";
     document.getElementById("cardRevisionKYC").hidden = !esAdmin;
+    const walletOverview = document.querySelector("#tab-billetera .wallet-overview-grid");
+    if (walletOverview) walletOverview.hidden = esAdmin;
+    const recargaCard = document.getElementById("recargaCard");
+    if (recargaCard) recargaCard.hidden = esAdmin;
+    const metodosPagoCard = document.getElementById("metodosPagoCard");
+    if (metodosPagoCard) metodosPagoCard.hidden = esAdmin;
 
     document.querySelector("nav").hidden = false;
     document.getElementById("tab-billetera").hidden = false;
@@ -524,14 +540,15 @@
   async function cargarMetodosUsuario() {
     const res = await apiFetch(`/api/usuarios/${actorActual.id_usuario}/metodos-pago`);
     const data = await res.json();
+    const opcionesHtml = (!data.metodos || data.metodos.length === 0)
+      ? `<option value="">Sin método externo vinculado</option>`
+      : data.metodos.map(m =>
+          `<option value="${escapeHtml(m.id_metodo_usuario)}">${escapeHtml(m.plataforma)} - ${escapeHtml(m.detalles)}</option>`
+        ).join("");
     const sel = document.getElementById("recargaMetodo");
-    if (!data.metodos || data.metodos.length === 0) {
-      sel.innerHTML = `<option value="">Sin método externo vinculado</option>`;
-    } else {
-      sel.innerHTML = data.metodos.map(m =>
-        `<option value="${m.id_metodo_usuario}">${m.plataforma} - ${m.detalles}</option>`
-      ).join("");
-    }
+    if (sel) sel.innerHTML = opcionesHtml;
+    const selRetiro = document.getElementById("retiroMetodo");
+    if (selRetiro) selRetiro.innerHTML = opcionesHtml;
     // También actualizar la lista visual
     renderizarListaMetodos(data.metodos || []);
   }
@@ -542,7 +559,7 @@
     const sel = document.getElementById("metodoPlataforma");
     if (data.metodos && data.metodos.length > 0) {
       sel.innerHTML = `<option value="">Seleccione...</option>` + data.metodos.map(m =>
-        `<option value="${m.id_metodo_plataforma}">${m.nombre} (${m.tipo})</option>`
+        `<option value="${escapeHtml(m.id_metodo_plataforma)}">${escapeHtml(m.nombre)} (${escapeHtml(m.tipo)})</option>`
       ).join("");
     }
   }
@@ -556,12 +573,12 @@
     contenedor.innerHTML = metodos.map(m => `
       <div class="metodo-pago-item${m.es_principal ? ' principal' : ''}">
         <div class="metodo-info">
-          <span class="metodo-plataforma">${m.plataforma}</span>
-          <span class="metodo-detalles">${m.detalles}</span>
+          <span class="metodo-plataforma">${escapeHtml(m.plataforma)}</span>
+          <span class="metodo-detalles">${escapeHtml(m.detalles)}</span>
           ${m.es_principal ? '<span class="badge badge-accent">Principal</span>' : ''}
         </div>
         <div class="metodo-actions">
-          <button class="btn btn-outline btn-sm" onclick="eliminarMetodoPago(${m.id_metodo_usuario})" ${m.es_principal ? 'disabled' : ''}>Eliminar</button>
+          <button class="btn btn-outline btn-sm" onclick="eliminarMetodoPago(${Number(m.id_metodo_usuario)})" ${m.es_principal ? 'disabled' : ''}>Eliminar</button>
         </div>
       </div>
     `).join("");
@@ -646,6 +663,14 @@
     }
   }
 
+  function cambiarModoBilletera(modo) {
+    const esRetiro = modo === "retiro";
+    document.getElementById("panelRecarga").hidden = esRetiro;
+    document.getElementById("panelRetiro").hidden = !esRetiro;
+    document.getElementById("btnModoRecarga").className = `btn btn-sm ${esRetiro ? "btn-soft" : "btn-primary"}`;
+    document.getElementById("btnModoRetiro").className = `btn btn-sm ${esRetiro ? "btn-primary" : "btn-soft"}`;
+  }
+
   async function recargarBilletera() {
     const monto = parseFloat(document.getElementById("recargaMonto").value);
     const id_metodo_usuario = document.getElementById("recargaMetodo").value || null;
@@ -665,9 +690,28 @@
     }
   }
 
+  async function retirarBilletera() {
+    const monto = parseFloat(document.getElementById("retiroMonto").value);
+    const id_metodo_usuario = document.getElementById("retiroMetodo").value || null;
+    const concepto = document.getElementById("retiroConcepto").value;
+
+    const res = await apiFetch("/api/billetera/retirar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id_usuario: actorActual.id_usuario, id_metodo_usuario, monto, concepto })
+    });
+    const data = await res.json();
+    mostrarAlerta(data.ok ? data.mensaje : data.error, data.ok);
+    if (data.ok) {
+      document.getElementById("retiroMonto").value = "";
+      await actualizarSaldoHeader();
+      await cargarMovimientos();
+    }
+  }
+
   async function cargarMovimientos(todos = false) {
     const params = new URLSearchParams();
-    if (!todos && actorActual) params.append("id_usuario", actorActual.id_usuario);
+    if (!todos && actorActual && actorActual.rol !== "ADMIN") params.append("id_usuario", actorActual.id_usuario);
     const efecto = document.getElementById("filtroMovEfecto").value;
     const montoMin = document.getElementById("filtroMovMonto").value;
     const inicio = document.getElementById("filtroMovInicio").value;
@@ -683,16 +727,16 @@
     const tbody = document.getElementById("tablaMovimientos");
     tbody.innerHTML = (data.movimientos || []).map(m => `
       <tr>
-        <td>#${m.id_transaccion}</td>
-        <td>${m.nombre_usuario}</td>
-        <td>${m.tipo_operacion}</td>
+        <td>#${escapeHtml(m.id_transaccion)}</td>
+        <td>${escapeHtml(m.nombre_usuario)}</td>
+        <td>${escapeHtml(m.tipo_operacion)}</td>
         <td>${badgeEstado(m.tipo_efecto)}</td>
         <td class="num">$${Number(m.monto).toFixed(2)}</td>
         <td class="num">$${Number(m.saldo_anterior).toFixed(2)}</td>
         <td class="num"><strong>$${Number(m.saldo_posterior).toFixed(2)}</strong></td>
-        <td>${m.concepto}</td>
-        <td>${m.fecha_movimiento}</td>
-        <td class="acciones-td"><div class="table-actions"><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${m.id_transaccion}" target="_blank" rel="noopener">PDF</a></div></td>
+        <td>${escapeHtml(m.concepto)}</td>
+        <td>${escapeHtml(m.fecha_movimiento)}</td>
+        <td class="acciones-td"><div class="table-actions"><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${Number(m.id_transaccion)}" target="_blank" rel="noopener">PDF</a></div></td>
       </tr>
     `).join("");
   }
@@ -731,7 +775,7 @@
       const data = await res.json();
       const lista = data.solicitudes || [];
       selectInv.innerHTML = lista.map(s =>
-        `<option value="${s.id_solicitud}">#${s.id_solicitud} - ${s.nombre_solicitante} (Falta $${Number(s.monto_faltante).toFixed(2)})</option>`
+        `<option value="${escapeHtml(s.id_solicitud)}">#${escapeHtml(s.id_solicitud)} - ${escapeHtml(s.nombre_solicitante)} (Falta $${Number(s.monto_faltante).toFixed(2)})</option>`
       ).join("");
     } else {
       selectInv.innerHTML = '<option value="">Sin acceso al selector</option>';
@@ -763,14 +807,14 @@
             : `<span class="muted-dash">—</span>`);
         return `
         <tr>
-          <td>#${s.id_solicitud}</td>
-          <td>${s.nombre_solicitante} (${s.clasificacion_riesgo})</td>
-          <td>${s.proposito}</td>
+          <td>#${escapeHtml(s.id_solicitud)}</td>
+          <td>${escapeHtml(s.nombre_solicitante)} (${escapeHtml(s.clasificacion_riesgo)})</td>
+          <td>${escapeHtml(s.proposito)}</td>
           <td class="num">$${Number(s.monto_solicitado).toFixed(2)}</td>
-          <td class="num">$${Number(s.monto_cubierto || 0).toFixed(2)} (${s.porcentaje_cubierto ?? 0}%)</td>
+          <td class="num">$${Number(s.monto_cubierto || 0).toFixed(2)} (${escapeHtml(s.porcentaje_cubierto ?? 0)}%)</td>
           <td class="num"><strong>$${Number(s.monto_faltante ?? s.monto_solicitado).toFixed(2)}</strong></td>
-          <td class="num">${s.tasa_interes}% / $${Number(s.monto_total_pagar).toFixed(2)}</td>
-          <td>${s.cantidad_inversionistas ?? 0}</td>
+          <td class="num">${escapeHtml(s.tasa_interes)}% / $${Number(s.monto_total_pagar).toFixed(2)}</td>
+          <td>${escapeHtml(s.cantidad_inversionistas ?? 0)}</td>
           <td>${badgeEstado(s.estado)}</td>
           <td class="acciones-td${sinAccion ? " acciones-empty" : ""}"><div class="table-actions${sinAccion ? " table-actions-center" : ""}">${accionHtml}</div></td>
         </tr>
@@ -792,19 +836,19 @@
 
       tabla.innerHTML = lista.map(s => `
         <tr>
-          <td>#${s.id_solicitud}</td>
-          <td>${s.nombre_solicitante} (${s.clasificacion_riesgo})</td>
-          <td>${s.proposito}</td>
+          <td>#${escapeHtml(s.id_solicitud)}</td>
+          <td>${escapeHtml(s.nombre_solicitante)} (${escapeHtml(s.clasificacion_riesgo)})</td>
+          <td>${escapeHtml(s.proposito)}</td>
           <td class="num">$${Number(s.monto_solicitado).toFixed(2)}</td>
-          <td class="num">$${Number(s.monto_cubierto || 0).toFixed(2)} (${s.porcentaje_cubierto ?? 0}%)</td>
+          <td class="num">$${Number(s.monto_cubierto || 0).toFixed(2)} (${escapeHtml(s.porcentaje_cubierto ?? 0)}%)</td>
           <td class="num"><strong>$${Number(s.monto_faltante ?? s.monto_solicitado).toFixed(2)}</strong></td>
-          <td class="num">${s.tasa_interes ?? "-"}% / $${Number(s.monto_total_pagar || s.monto_solicitado).toFixed(2)}</td>
-          <td>${s.cantidad_inversionistas ?? 0}</td>
+          <td class="num">${escapeHtml(s.tasa_interes ?? "-")}% / $${Number(s.monto_total_pagar || s.monto_solicitado).toFixed(2)}</td>
+          <td>${escapeHtml(s.cantidad_inversionistas ?? 0)}</td>
           <td>${badgeEstado(s.estado)}</td>
           <td class="acciones-td">
             <div class="table-actions">
-              ${puedeAprobar ? `<button class="btn btn-accent btn-sm" onclick="aprobarPrestamo(${s.id_solicitud})">Aprobar</button>` : ""}
-              ${puedeInvertir ? `<button class="btn btn-outline btn-sm" onclick="seleccionarSolicitudInvertir(${s.id_solicitud})">Invertir</button>` : ""}
+              ${puedeAprobar ? `<button class="btn btn-accent btn-sm" onclick="aprobarPrestamo(${Number(s.id_solicitud)})">Aprobar</button>` : ""}
+              ${puedeInvertir ? `<button class="btn btn-outline btn-sm" onclick="seleccionarSolicitudInvertir(${Number(s.id_solicitud)})">Invertir</button>` : ""}
             </div>
           </td>
         </tr>
@@ -872,7 +916,7 @@
     const sel = document.getElementById("pagoSolicitudSelect");
     const valorPrevio = sel.value;
     sel.innerHTML = lista.map(s =>
-      `<option value="${s.id_solicitud}">#${s.id_solicitud} (${s.codigo_contrato || "SIN CONTRATO"}) - ${s.nombre_solicitante} [${s.estado}]</option>`
+      `<option value="${escapeHtml(s.id_solicitud)}">#${escapeHtml(s.id_solicitud)} (${escapeHtml(s.codigo_contrato || "SIN CONTRATO")}) - ${escapeHtml(s.nombre_solicitante)} [${escapeHtml(s.estado)}]</option>`
     ).join("");
     if (valorPrevio && lista.some(s => String(s.id_solicitud) === valorPrevio)) {
       sel.value = valorPrevio;
@@ -900,7 +944,7 @@
     const totalPagado = cuotas.reduce((suma, c) => suma + Number(c.monto_pagado || 0), 0);
 
     document.getElementById("resumenDetallePrestamo").innerHTML = `
-      <span class="loan-summary-item"><strong>Solicitante:</strong> ${s.nombre_solicitante}</span>
+      <span class="loan-summary-item"><strong>Solicitante:</strong> ${escapeHtml(s.nombre_solicitante)}</span>
       <span class="loan-summary-item"><strong>Capital:</strong> ${fmtDinero(s.monto_solicitado)}</span>
       <span class="loan-summary-item"><strong>Total a Pagar:</strong> ${fmtDinero(s.monto_total_pagar)}</span>
       <span class="loan-summary-item"><strong>Pagado:</strong> ${fmtDinero(totalPagado)}</span>
@@ -910,8 +954,8 @@
 
     document.getElementById("tablaDetalleCuotas").innerHTML = cuotas.map(c => `
       <tr>
-        <td>#${c.numero_cuota}</td>
-        <td>${c.fecha_vencimiento}</td>
+        <td>#${escapeHtml(c.numero_cuota)}</td>
+        <td>${escapeHtml(c.fecha_vencimiento)}</td>
         <td class="num">${fmtDinero(Number(c.monto_cuota_total) + Number(c.monto_mora || 0))}</td>
         <td class="num">${fmtDinero(c.monto_pagado)}</td>
         <td class="num"><strong>${fmtDinero(saldoPendienteCuota(c))}</strong></td>
@@ -921,8 +965,8 @@
 
     document.getElementById("tablaDetalleInversionistas").innerHTML = (data.financiamientos || []).map(f => `
       <tr>
-        <td>#${f.id_financiamiento}</td>
-        <td>${f.nombre_inversionista}</td>
+        <td>#${escapeHtml(f.id_financiamiento)}</td>
+        <td>${escapeHtml(f.nombre_inversionista)}</td>
         <td class="num">$${Number(f.monto_invertido).toFixed(2)}</td>
         <td class="num">${Number(f.porcentaje_participacion).toFixed(2)}%</td>
         <td>${badgeEstado(f.estado)}</td>
@@ -973,14 +1017,14 @@
       consultas.push(apiFetch(`/api/solicitudes?${qs}`).then(r => r.json()).then(d => {
         document.getElementById("tablaHistPrestamos").innerHTML = (d.solicitudes || []).map(s => `
           <tr>
-            <td>#${s.id_solicitud} (${s.codigo_contrato || "-"})</td>
-            <td>${s.nombre_solicitante}</td>
+            <td>#${escapeHtml(s.id_solicitud)} (${escapeHtml(s.codigo_contrato || "-")})</td>
+            <td>${escapeHtml(s.nombre_solicitante)}</td>
             <td class="num">$${Number(s.monto_solicitado).toFixed(2)}</td>
             <td class="num">$${Number(s.monto_total_pagar).toFixed(2)}</td>
-            <td>${s.plazo_meses} m</td>
+            <td>${escapeHtml(s.plazo_meses)} m</td>
             <td>${badgeEstado(s.estado)}</td>
-            <td>${s.fecha_solicitud}</td>
-            <td class="acciones-td"><div class="table-actions"><button class="btn btn-outline btn-sm" onclick="descargarPdfPrestamo(${s.id_solicitud})">PDF</button></div></td>
+            <td>${escapeHtml(s.fecha_solicitud)}</td>
+            <td class="acciones-td"><div class="table-actions"><button class="btn btn-outline btn-sm" onclick="descargarPdfPrestamo(${Number(s.id_solicitud)})">PDF</button></div></td>
           </tr>
         `).join("");
       }));
@@ -992,14 +1036,14 @@
       consultas.push(apiFetch(`/api/inversiones?${qs}`).then(r => r.json()).then(d => {
         document.getElementById("tablaHistInversiones").innerHTML = (d.inversiones || []).map(inv => `
           <tr>
-            <td>#${inv.id_financiamiento}</td>
-            <td>${inv.codigo_contrato || "#" + inv.id_solicitud}</td>
-            <td>${inv.nombre_inversionista}</td>
+            <td>#${escapeHtml(inv.id_financiamiento)}</td>
+            <td>${escapeHtml(inv.codigo_contrato || "#" + inv.id_solicitud)}</td>
+            <td>${escapeHtml(inv.nombre_inversionista)}</td>
             <td class="num">$${Number(inv.monto_invertido).toFixed(2)}</td>
             <td class="num">${Number(inv.porcentaje_participacion).toFixed(2)}%</td>
             <td class="num"><strong>$${Number(inv.total_pagos_recibidos).toFixed(2)}</strong></td>
             <td>${badgeEstado(inv.estado_financiamiento)}</td>
-            <td class="acciones-td"><div class="table-actions"><button class="btn btn-outline btn-sm" onclick="descargarPdfPrestamo(${inv.id_solicitud})">PDF</button></div></td>
+            <td class="acciones-td"><div class="table-actions"><button class="btn btn-outline btn-sm" onclick="descargarPdfPrestamo(${Number(inv.id_solicitud)})">PDF</button></div></td>
           </tr>
         `).join("");
       }));
@@ -1011,12 +1055,12 @@
       consultas.push(apiFetch(`/api/pagos/realizados?${qs}`).then(r => r.json()).then(d => {
         document.getElementById("tablaPagosRealizados").innerHTML = (d.pagos || []).map(p => `
           <tr>
-            <td>#${p.id_transaccion}</td>
-            <td>${p.codigo_contrato || "#" + p.id_solicitud}</td>
-            <td>${p.nombre_solicitante}</td>
+            <td>#${escapeHtml(p.id_transaccion)}</td>
+            <td>${escapeHtml(p.codigo_contrato || "#" + p.id_solicitud)}</td>
+            <td>${escapeHtml(p.nombre_solicitante)}</td>
             <td class="num">$${Number(p.monto_pagado).toFixed(2)}</td>
-            <td>${p.cuotas_cubiertas || "-"}</td>
-            <td class="acciones-td"><div class="table-actions"><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${p.id_transaccion}" target="_blank" rel="noopener">PDF</a></div></td>
+            <td>${escapeHtml(p.cuotas_cubiertas || "-")}</td>
+            <td class="acciones-td"><div class="table-actions"><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${Number(p.id_transaccion)}" target="_blank" rel="noopener">PDF</a></div></td>
           </tr>
         `).join("");
       }));
@@ -1028,13 +1072,13 @@
       consultas.push(apiFetch(`/api/pagos/recibidos?${qs}`).then(r => r.json()).then(d => {
         document.getElementById("tablaPagosRecibidos").innerHTML = (d.distribuciones || []).map(distro => `
           <tr>
-            <td>#${distro.id_distribucion}</td>
-            <td>#${distro.id_financiamiento}</td>
-            <td>${distro.nombre_inversionista}</td>
+            <td>#${escapeHtml(distro.id_distribucion)}</td>
+            <td>#${escapeHtml(distro.id_financiamiento)}</td>
+            <td>${escapeHtml(distro.nombre_inversionista)}</td>
             <td class="num">$${Number(distro.importe_bruto).toFixed(2)}</td>
             <td class="num">$${Number(distro.descuento_comision).toFixed(2)}</td>
             <td class="num"><strong>$${Number(distro.importe_neto).toFixed(2)}</strong></td>
-            <td class="acciones-td"><div class="table-actions"><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${distro.id_transaccion}" target="_blank" rel="noopener">PDF</a></div></td>
+            <td class="acciones-td"><div class="table-actions"><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${Number(distro.id_transaccion)}" target="_blank" rel="noopener">PDF</a></div></td>
           </tr>
         `).join("");
       }));
@@ -1062,15 +1106,15 @@
     const data = await res.json();
     document.getElementById("tablaReportePreview").innerHTML = (data.registros || []).map(r => `
       <tr>
-        <td>#${r.id_transaccion}</td>
-        <td>${r.categoria_reporte}</td>
-        <td>${r.codigo_contrato || "-"}</td>
-        <td>${r.nombre_actor}</td>
-        <td class="num">${r.tasa_interes ? r.tasa_interes + "%" : "-"}</td>
+        <td>#${escapeHtml(r.id_transaccion)}</td>
+        <td>${escapeHtml(r.categoria_reporte)}</td>
+        <td>${escapeHtml(r.codigo_contrato || "-")}</td>
+        <td>${escapeHtml(r.nombre_actor)}</td>
+        <td class="num">${r.tasa_interes ? escapeHtml(r.tasa_interes) + "%" : "-"}</td>
         <td class="num">$${Number(r.monto_transaccion).toFixed(2)}</td>
         <td class="num">$${Number(r.comision_retenida).toFixed(2)}</td>
         <td class="num">$${Number(r.importe_neto_inversionista).toFixed(2)}</td>
-        <td>${r.fecha_dia}</td>
+        <td>${escapeHtml(r.fecha_dia)}</td>
       </tr>
     `).join("");
   }
@@ -1081,7 +1125,9 @@
 
   async function refrescarTodo() {
     const esAdmin = Boolean(actorActual && actorActual.rol === "ADMIN");
-    if (!esAdmin) {
+    if (esAdmin) {
+      await cargarMovimientos(true);
+    } else {
       await actualizarSaldoHeader();
       await cargarMovimientos();
     }

@@ -1,5 +1,8 @@
 import os
 import re
+import secrets
+import time
+from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -28,13 +31,19 @@ class CustomJSONProvider(DefaultJSONProvider):
 
 app = Flask(__name__, static_folder="static")
 app.json = CustomJSONProvider(app)
-CORS(app)
+_cors_origins = [
+    o.strip()
+    for o in os.getenv("CORS_ORIGINS", "http://localhost:5000,http://127.0.0.1:5000").split(",")
+    if o.strip()
+]
+CORS(app, supports_credentials=True, origins=_cors_origins)
 
 # Clave para firmar la cookie de sesión. En producción definir SECRET_KEY en el entorno.
-app.secret_key = os.getenv("SECRET_KEY", "dev-secret-key-sistema-prestamos")
+app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "0") == "1",
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
     # Los documentos KYC se guardan fuera de /static: solo se sirven por API.
     KYC_UPLOAD_FOLDER=os.getenv(
@@ -43,6 +52,49 @@ app.config.update(
     ),
     MAX_CONTENT_LENGTH=12 * 1024 * 1024,
 )
+
+_AUTH_ATTEMPTS = defaultdict(list)
+
+
+def _rate_limit_auth(clave, max_intentos=15, ventana_seg=60):
+    ahora = time.monotonic()
+    recientes = [t for t in _AUTH_ATTEMPTS[clave] if ahora - t < ventana_seg]
+    if len(recientes) >= max_intentos:
+        _AUTH_ATTEMPTS[clave] = recientes
+        return False
+    recientes.append(ahora)
+    _AUTH_ATTEMPTS[clave] = recientes
+    return True
+
+
+def _parse_monto_positivo(valor):
+    try:
+        monto = Decimal(str(valor))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if not monto.is_finite() or monto <= 0:
+        return None
+    return monto
+
+
+def _parse_limit(default=500, maximo=2000):
+    raw = request.args.get("limit")
+    if raw is None or raw == "":
+        return default
+    try:
+        val = int(raw)
+    except (TypeError, ValueError):
+        return default
+    return max(1, min(val, maximo))
+
+
+def _kyc_aprobado(cur, id_usuario):
+    cur.execute(
+        "SELECT estado_verificacion FROM verificaciones WHERE id_usuario = %s LIMIT 1",
+        (id_usuario,),
+    )
+    fila = cur.fetchone()
+    return bool(fila and fila["estado_verificacion"] == "APROBADA")
 
 
 def sesion_iniciada():
@@ -119,25 +171,43 @@ def cancelar_solicitud(id_solicitud):
 
     conn = get_connection()
     try:
-        with conn.cursor() as cur:
-            # Verificar que la solicitud pertenece al usuario
-            cur.execute(
-                "SELECT id_solicitante FROM solicitudes_prestamo WHERE id_solicitud = %s",
-                (id_solicitud,),
-            )
-            row = cur.fetchone()
-            if not row:
-                return jsonify({"ok": False, "error": "Solicitud no encontrada"}), 404
-            if row['id_solicitante'] != id_usuario:
-                return jsonify({"ok": False, "error": "No puedes cancelar solicitudes de otros usuarios"}), 403
+        conn.begin()
+        try:
+            with conn.cursor() as cur:
+                # Verificar que la solicitud pertenece al usuario y bloquear fila
+                cur.execute(
+                    "SELECT id_solicitante, estado FROM solicitudes_prestamo WHERE id_solicitud = %s FOR UPDATE",
+                    (id_solicitud,),
+                )
+                row = cur.fetchone()
+                if not row:
+                    conn.rollback()
+                    return jsonify({"ok": False, "error": "Solicitud no encontrada"}), 404
+                if row["id_solicitante"] != id_usuario:
+                    conn.rollback()
+                    return jsonify({"ok": False, "error": "No puedes cancelar solicitudes de otros usuarios"}), 403
+                if row["estado"] not in ("PENDIENTE", "EN_FINANCIAMIENTO"):
+                    conn.rollback()
+                    return jsonify({
+                        "ok": False,
+                        "error": f"No se puede cancelar una solicitud en estado {row['estado']}. Solo se permiten solicitudes PENDIENTE o EN_FINANCIAMIENTO",
+                    }), 400
 
-            # Cancelar la solicitud - ponerla en estado CANCELADO
-            cur.execute(
-                "UPDATE solicitudes_prestamo SET estado = 'CANCELADO' WHERE id_solicitud = %s",
-                (id_solicitud,),
-            )
+                # Liberar financiamientos comprometidos si la solicitud estaba en financiamiento
+                cur.execute(
+                    "UPDATE financiamientos SET estado = 'CANCELADO_SIN_SALDO' WHERE id_solicitud = %s AND estado = 'COMPROMETIDO'",
+                    (id_solicitud,),
+                )
+                # Cancelar la solicitud - ponerla en estado CANCELADO
+                cur.execute(
+                    "UPDATE solicitudes_prestamo SET estado = 'CANCELADO', monto_cubierto = 0.00 WHERE id_solicitud = %s",
+                    (id_solicitud,),
+                )
             conn.commit()
             return jsonify({"ok": True, "mensaje": "Solicitud cancelada exitosamente"})
+        except Exception:
+            conn.rollback()
+            raise
     finally:
         conn.close()
 
@@ -151,6 +221,8 @@ def manejador_archivo_demasiado_grande(err):
 # ==============================================================================
 @app.route("/api/login", methods=["POST"])
 def iniciar_sesion():
+    if not _rate_limit_auth(f"login:{request.remote_addr}"):
+        return jsonify({"ok": False, "error": "Demasiados intentos. Espera un minuto."}), 429
     data = request.get_json(silent=True) or {}
     identificador = (data.get("username") or "").strip()
     password = data.get("password") or ""
@@ -238,6 +310,8 @@ def _campo_texto(data, clave, etiqueta, maximo, patron=None):
 
 @app.route("/api/registro", methods=["POST"])
 def registrar_usuario():
+    if not _rate_limit_auth(f"registro:{request.remote_addr}"):
+        return jsonify({"ok": False, "error": "Demasiados intentos de registro. Espera un minuto."}), 429
     data = request.get_json(silent=True) or {}
 
     patron_usuario = re.compile(r"[A-Za-z0-9._-]{3,50}")
@@ -464,20 +538,25 @@ def subir_documentos_verificacion():
         )
         conn = get_connection()
         try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    UPDATE verificaciones
-                    SET estado_verificacion = 'PENDIENTE', fecha_verificacion = NULL,
-                        img_documento = %s, img_domicilio = %s, img_biometrico = %s
-                    WHERE id_usuario = %s
-                    """,
-                    (*rutas, id_usuario),
-                )
-                if cur.rowcount == 0:
-                    conn.rollback()
-                    return jsonify({"ok": False, "error": "No se encontró el expediente"}), 404
-            conn.commit()
+            conn.begin()
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        UPDATE verificaciones
+                        SET estado_verificacion = 'PENDIENTE', fecha_verificacion = NULL,
+                            img_documento = %s, img_domicilio = %s, img_biometrico = %s
+                        WHERE id_usuario = %s
+                        """,
+                        (*rutas, id_usuario),
+                    )
+                    if cur.rowcount == 0:
+                        conn.rollback()
+                        return jsonify({"ok": False, "error": "No se encontró el expediente"}), 404
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
         finally:
             conn.close()
 
@@ -558,19 +637,24 @@ def resolver_verificacion(id_verificacion, accion):
 
     conn = get_connection()
     try:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                UPDATE verificaciones
-                SET estado_verificacion = %s, fecha_verificacion = NOW()
-                WHERE id_verificacion = %s
-                """,
-                (estado, id_verificacion),
-            )
-            if cur.rowcount == 0:
-                conn.rollback()
-                return jsonify({"ok": False, "error": "Verificación no encontrada"}), 404
-        conn.commit()
+        conn.begin()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE verificaciones
+                    SET estado_verificacion = %s, fecha_verificacion = NOW()
+                    WHERE id_verificacion = %s
+                    """,
+                    (estado, id_verificacion),
+                )
+                if cur.rowcount == 0:
+                    conn.rollback()
+                    return jsonify({"ok": False, "error": "Verificación no encontrada"}), 404
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
     finally:
         conn.close()
 
@@ -690,21 +774,27 @@ def crear_metodo_usuario(id_usuario):
             if not cur.fetchone():
                 return jsonify({"ok": False, "error": "Método de plataforma no válido o inactivo"}), 400
 
-            # Si se marca como principal, desmarcar los demás
-            if es_principal:
-                cur.execute(
-                    "UPDATE metodos_pago_usuario SET es_principal = FALSE WHERE id_usuario = %s",
-                    (id_usuario,),
-                )
+            # Si se marca como principal, desmarcar los demás de forma atómica
+            conn.begin()
+            try:
+                if es_principal:
+                    cur.execute(
+                        "UPDATE metodos_pago_usuario SET es_principal = FALSE WHERE id_usuario = %s",
+                        (id_usuario,),
+                    )
 
-            cur.execute(
-                """
-                INSERT INTO metodos_pago_usuario (id_usuario, id_metodo_plataforma, token_pago, token_cobro, es_principal, detalles)
-                VALUES (%s, %s, %s, %s, %s, %s)
-                """,
-                (id_usuario, id_metodo_plataforma, token_pago, token_cobro, es_principal, detalles),
-            )
-            id_metodo_usuario = cur.lastrowid
+                cur.execute(
+                    """
+                    INSERT INTO metodos_pago_usuario (id_usuario, id_metodo_plataforma, token_pago, token_cobro, es_principal, detalles)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    """,
+                    (id_usuario, id_metodo_plataforma, token_pago, token_cobro, es_principal, detalles),
+                )
+                id_metodo_usuario = cur.lastrowid
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
         return jsonify({"ok": True, "id_metodo_usuario": id_metodo_usuario, "mensaje": "Método de pago registrado correctamente"})
     except pymysql.MySQLError as e:
         return manejar_error_sql(e)
@@ -785,21 +875,27 @@ def actualizar_metodo_usuario(id_usuario, id_metodo_usuario):
             if not cur.fetchone():
                 return jsonify({"ok": False, "error": "Método de plataforma no válido o inactivo"}), 400
 
-            # Si se marca como principal, desmarcar los demás
-            if es_principal:
-                cur.execute(
-                    "UPDATE metodos_pago_usuario SET es_principal = FALSE WHERE id_usuario = %s",
-                    (id_usuario,),
-                )
+            # Si se marca como principal, desmarcar los demás de forma atómica
+            conn.begin()
+            try:
+                if es_principal:
+                    cur.execute(
+                        "UPDATE metodos_pago_usuario SET es_principal = FALSE WHERE id_usuario = %s",
+                        (id_usuario,),
+                    )
 
-            cur.execute(
-                """
-                UPDATE metodos_pago_usuario
-                SET id_metodo_plataforma = %s, token_pago = %s, token_cobro = %s, es_principal = %s, detalles = %s
-                WHERE id_metodo_usuario = %s AND id_usuario = %s
-                """,
-                (id_metodo_plataforma, token_pago, token_cobro, es_principal, detalles, id_metodo_usuario, id_usuario),
-            )
+                cur.execute(
+                    """
+                    UPDATE metodos_pago_usuario
+                    SET id_metodo_plataforma = %s, token_pago = %s, token_cobro = %s, es_principal = %s, detalles = %s
+                    WHERE id_metodo_usuario = %s AND id_usuario = %s
+                    """,
+                    (id_metodo_plataforma, token_pago, token_cobro, es_principal, detalles, id_metodo_usuario, id_usuario),
+                )
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
         return jsonify({"ok": True, "mensaje": "Método de pago actualizado correctamente"})
     except pymysql.MySQLError as e:
         return manejar_error_sql(e)
@@ -871,12 +967,12 @@ def recargar_billetera():
         if id_usuario_solicitado != session["id_usuario"]:
             return sin_acceso("Solo puedes recargar tu propia billetera")
     id_usuario = session["id_usuario"]
-    monto = data.get("monto")
+    monto_val = _parse_monto_positivo(data.get("monto"))
     id_metodo_usuario = data.get("id_metodo_usuario") or None
-    concepto = data.get("concepto") or "Recarga de saldo a billetera digital"
+    concepto = (data.get("concepto") or "Recarga de saldo a billetera digital")[:255]
 
-    if not id_usuario or not monto or float(monto) <= 0:
-        return jsonify({"ok": False, "error": "Usuario y monto mayor a 0 son obligatorios"}), 400
+    if not id_usuario or monto_val is None:
+        return jsonify({"ok": False, "error": "Usuario y monto numérico mayor a 0 son obligatorios"}), 400
 
     # Validar que el método de pago pertenece al usuario (si se proporciona)
     if id_metodo_usuario is not None:
@@ -888,6 +984,9 @@ def recargar_billetera():
     conn = get_connection()
     try:
         with conn.cursor() as cur:
+            if session.get("rol") != "ADMIN" and not _kyc_aprobado(cur, id_usuario):
+                return sin_acceso("Tu verificación KYC debe estar aprobada para recargar saldo")
+
             if id_metodo_usuario is not None:
                 # Verificar propiedad del método de pago
                 cur.execute(
@@ -903,10 +1002,69 @@ def recargar_billetera():
                 INSERT INTO transacciones (id_usuario, id_metodo_usuario, tipo_operacion, monto, concepto)
                 VALUES (%s, %s, 'RECARGA_BILLETERA', %s, %s)
                 """,
-                (id_usuario, id_metodo_usuario, monto, concepto),
+                (id_usuario, id_metodo_usuario, monto_val, concepto),
             )
             id_tx = cur.lastrowid
         return jsonify({"ok": True, "id_transaccion": id_tx, "mensaje": "Saldo recargado correctamente"})
+    except pymysql.MySQLError as e:
+        return manejar_error_sql(e)
+    finally:
+        conn.close()
+
+
+@app.route("/api/billetera/retirar", methods=["POST"])
+def retirar_billetera():
+    data = request.get_json(silent=True) or {}
+    # Nadie puede retirar de la billetera de otro usuario, ni siquiera un ADMIN.
+    id_usuario_solicitado = data.get("id_usuario")
+    if id_usuario_solicitado is not None:
+        try:
+            id_usuario_solicitado = int(id_usuario_solicitado)
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "Usuario no válido"}), 400
+        if id_usuario_solicitado != session["id_usuario"]:
+            return sin_acceso("Solo puedes retirar de tu propia billetera")
+
+    id_usuario = session["id_usuario"]
+    monto_val = _parse_monto_positivo(data.get("monto"))
+    id_metodo_usuario = data.get("id_metodo_usuario") or None
+    concepto = (data.get("concepto") or "Retiro de saldo de billetera digital")[:255]
+
+    if not id_usuario or monto_val is None:
+        return jsonify({"ok": False, "error": "Usuario y monto numérico mayor a 0 son obligatorios"}), 400
+
+    # Validar que el método de pago pertenece al usuario (si se proporciona)
+    if id_metodo_usuario is not None:
+        try:
+            id_metodo_usuario = int(id_metodo_usuario)
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "Método de pago no válido"}), 400
+
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            if session.get("rol") != "ADMIN" and not _kyc_aprobado(cur, id_usuario):
+                return sin_acceso("Tu verificación KYC debe estar aprobada para retirar saldo")
+
+            if id_metodo_usuario is not None:
+                cur.execute(
+                    "SELECT id_metodo_usuario FROM metodos_pago_usuario WHERE id_metodo_usuario = %s AND id_usuario = %s",
+                    (id_metodo_usuario, id_usuario),
+                )
+                if not cur.fetchone():
+                    return jsonify({"ok": False, "error": "El método de pago no pertenece a tu cuenta"}), 403
+
+            # El trigger trg_transacciones_after_insert clasifica RETIRO_BILLETERA como SALIDA,
+            # valida saldo suficiente, descuenta en billeteras y registra en movimientos_billetera.
+            cur.execute(
+                """
+                INSERT INTO transacciones (id_usuario, id_metodo_usuario, tipo_operacion, monto, concepto)
+                VALUES (%s, %s, 'RETIRO_BILLETERA', %s, %s)
+                """,
+                (id_usuario, id_metodo_usuario, monto_val, concepto),
+            )
+            id_tx = cur.lastrowid
+        return jsonify({"ok": True, "id_transaccion": id_tx, "mensaje": "Saldo retirado correctamente"})
     except pymysql.MySQLError as e:
         return manejar_error_sql(e)
     finally:
@@ -947,7 +1105,8 @@ def listar_movimientos_billetera():
         sql += " AND tipo_operacion = %s"
         params.append(tipo_operacion)
 
-    sql += " ORDER BY fecha_movimiento DESC, id_movimiento DESC"
+    sql += " ORDER BY fecha_movimiento DESC, id_movimiento DESC LIMIT %s"
+    params.append(_parse_limit())
 
     conn = get_connection()
     try:
@@ -994,6 +1153,7 @@ def listar_solicitudes_pendientes():
                     LEFT JOIN (
                         SELECT id_solicitud, SUM(monto_invertido) AS monto_cubierto
                         FROM financiamientos
+                        WHERE estado IN ('COMPROMETIDO', 'ACTIVO')
                         GROUP BY id_solicitud
                     ) fc ON sp.id_solicitud = fc.id_solicitud
                     WHERE sp.estado IN ("PENDIENTE", "EN_FINANCIAMIENTO")
@@ -1067,7 +1227,7 @@ def listar_historial_solicitudes():
         conn.close()
 
 
-@app.route("/api/solicitudes/<int:id_solicitud>", methods=["GET", "DELETE"])
+@app.route("/api/solicitudes/<int:id_solicitud>", methods=["GET"])
 def detalle_solicitud(id_solicitud):
     conn = get_connection()
     try:
@@ -1158,9 +1318,16 @@ def crear_solicitud():
         return jsonify({"ok": False, "error": "El plazo debe ser un número entero entre 1 y 36 meses"}), 400
     plazo_meses = int(plazo_normalizado)
 
+    proposito = str(proposito).strip()
+    if not proposito or len(proposito) > 255:
+        return jsonify({"ok": False, "error": "El propósito debe tener entre 1 y 255 caracteres"}), 400
+
     conn = get_connection()
     try:
         with conn.cursor() as cur:
+            if not _kyc_aprobado(cur, id_solicitante):
+                return sin_acceso("Tu verificación KYC debe estar aprobada para solicitar préstamos")
+
             # trg_solicitudes_before_insert calcula tasa_interes y monto_total_pagar dinámicamente
             cur.execute(
                 """
@@ -1238,7 +1405,9 @@ def listar_inversiones():
             sp.estado, sp.tasa_interes, f.id_inversionista, u.nombres, u.apellidos,
             f.monto_invertido, f.porcentaje_participacion, f.estado, f.fecha_financiamiento
         ORDER BY f.fecha_financiamiento DESC
+        LIMIT %s
     """
+    params.append(_parse_limit())
 
     conn = get_connection()
     try:
@@ -1259,21 +1428,29 @@ def registrar_financiamiento():
     id_solicitud = data.get("id_solicitud")
     # El inversionista de la sesión es quien invierte, sin importar lo que envíe el cliente.
     id_inversionista = session["id_usuario"]
-    monto_invertido = data.get("monto_invertido")
+    monto_val = _parse_monto_positivo(data.get("monto_invertido"))
 
-    if not all([id_solicitud, id_inversionista, monto_invertido]):
-        return jsonify({"ok": False, "error": "Solicitud, inversionista y monto son obligatorios"}), 400
+    try:
+        id_solicitud = int(id_solicitud)
+    except (TypeError, ValueError):
+        id_solicitud = 0
+
+    if id_solicitud <= 0 or not id_inversionista or monto_val is None:
+        return jsonify({"ok": False, "error": "Solicitud válida y monto numérico mayor a 0 son obligatorios"}), 400
 
     conn = get_connection()
     try:
         with conn.cursor() as cur:
+            if not _kyc_aprobado(cur, id_inversionista):
+                return sin_acceso("Tu verificación KYC debe estar aprobada para invertir")
+
             # Triggers validan saldo disponible, porcentaje de participación y actualizan monto_cubierto
             cur.execute(
                 """
                 INSERT INTO financiamientos (id_solicitud, id_inversionista, monto_invertido)
                 VALUES (%s, %s, %s)
                 """,
-                (id_solicitud, id_inversionista, monto_invertido),
+                (id_solicitud, id_inversionista, monto_val),
             )
             id_fin = cur.lastrowid
         return jsonify({"ok": True, "id_financiamiento": id_fin, "mensaje": "Inversión registrada exitosamente"})
@@ -1308,10 +1485,10 @@ def aprobar_prestamo(id_solicitud):
 @app.route("/api/solicitudes/<int:id_solicitud>/pagar", methods=["POST"])
 def pagar_cuotas(id_solicitud):
     data = request.get_json(silent=True) or {}
-    monto_pago = data.get("monto_pago")
+    monto_pago = _parse_monto_positivo(data.get("monto_pago"))
 
-    if not monto_pago or float(monto_pago) <= 0:
-        return jsonify({"ok": False, "error": "Debe indicar un monto de pago mayor a 0"}), 400
+    if monto_pago is None:
+        return jsonify({"ok": False, "error": "Debe indicar un monto de pago numérico mayor a 0"}), 400
 
     conn = get_connection()
     try:
@@ -1395,7 +1572,9 @@ def listar_pagos_realizados():
         GROUP BY t.id_transaccion, t.id_solicitud, sp.codigo_contrato, t.id_usuario,
                  u.nombres, u.apellidos, t.monto, t.concepto, t.fecha
         ORDER BY t.fecha DESC
+        LIMIT %s
     """
+    params.append(_parse_limit())
 
     conn = get_connection()
     try:
@@ -1460,7 +1639,8 @@ def listar_pagos_recibidos():
         sql += " AND DATE(d.fecha_distribucion) <= %s"
         params.append(fecha_fin)
 
-    sql += " ORDER BY d.fecha_distribucion DESC"
+    sql += " ORDER BY d.fecha_distribucion DESC LIMIT %s"
+    params.append(_parse_limit())
 
     conn = get_connection()
     try:
@@ -1507,7 +1687,8 @@ def consultar_datos_reportes():
         sql += " AND fecha_dia <= %s"
         params.append(fecha_fin)
 
-    sql += " ORDER BY fecha_operacion DESC"
+    sql += " ORDER BY fecha_operacion DESC LIMIT %s"
+    params.append(_parse_limit())
 
     conn = get_connection()
     try:
@@ -1644,7 +1825,8 @@ def descargar_pdf_resumen():
         params.append(fecha_fin)
         etiquetas.append(f"Hasta: {fecha_fin}")
 
-    sql += " ORDER BY fecha_operacion DESC"
+    sql += " ORDER BY fecha_operacion DESC LIMIT %s"
+    params.append(_parse_limit(default=1000, maximo=5000))
 
     conn = get_connection()
     try:
@@ -1664,4 +1846,4 @@ def descargar_pdf_resumen():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=os.getenv("FLASK_DEBUG", "0") == "1")
