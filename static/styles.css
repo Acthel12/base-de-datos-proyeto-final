@@ -1043,21 +1043,24 @@ body:not(.auth-pending) .login-screen,
   grid-template-columns: minmax(0, 610px) minmax(0, 630px);
   gap: 40px;
   align-items: stretch;
-  flex: 1;
 }
 
 .login-brand {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
   background: var(--accent-dark);
   color: #ffffff;
   border-radius: 28px;
-  padding: 48px;
+  padding: 40px 44px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
 }
 
 .login-brand h2 {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   font-size: clamp(2rem, 3vw, 2.75rem);
   font-weight: 700;
   line-height: 1.25;
@@ -1065,7 +1068,7 @@ body:not(.auth-pending) .login-screen,
 }
 
 .login-brand p {
-  margin: 0 0 28px;
+  margin: 0 0 24px;
   color: var(--accent-mint);
   font-size: 1.12rem;
   line-height: 1.55;
@@ -1075,9 +1078,9 @@ body:not(.auth-pending) .login-screen,
 .brand-illustration-box {
   background: #ffffff;
   border-radius: 24px;
-  padding: 24px;
-  width: min(100%, 360px);
-  margin: 0 auto 28px;
+  padding: 20px;
+  width: min(100%, 340px);
+  margin: 0 auto 24px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1085,7 +1088,7 @@ body:not(.auth-pending) .login-screen,
 
 .brand-illustration-box img {
   width: 100%;
-  max-height: 260px;
+  max-height: 220px;
   object-fit: contain;
 }
 
@@ -1120,6 +1123,8 @@ body:not(.auth-pending) .login-screen,
 }
 
 .login-footer {
+  margin-top: auto;
+  padding-top: 16px;
   font-size: 0.82rem;
   color: rgba(235, 235, 235, 0.68);
 }
@@ -1268,6 +1273,9 @@ body:not(.auth-pending) .login-screen,
     grid-template-columns: 1fr;
   }
   .login-brand {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
     padding: 32px;
   }
   .wallet-overview-grid {
