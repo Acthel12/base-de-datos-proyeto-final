@@ -194,6 +194,31 @@ def cancelar_solicitud(id_solicitud):
                         "error": f"No se puede cancelar una solicitud en estado {row['estado']}. Solo se permiten solicitudes PENDIENTE o EN_FINANCIAMIENTO",
                     }), 400
 
+                # Reembolsar a inversionistas que ya hayan tenido débito FINANCIAMIENTO en esta solicitud
+                cur.execute(
+                    """
+                    SELECT id_usuario, COALESCE(SUM(monto), 0) AS total_debitado
+                    FROM transacciones
+                    WHERE id_solicitud = %s AND tipo_operacion = 'FINANCIAMIENTO'
+                    GROUP BY id_usuario
+                    """,
+                    (id_solicitud,),
+                )
+                for deb in cur.fetchall():
+                    if deb["total_debitado"] and deb["total_debitado"] > 0:
+                        cur.execute(
+                            """
+                            INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
+                            VALUES (%s, %s, 'RECARGA_BILLETERA', %s, %s)
+                            """,
+                            (
+                                deb["id_usuario"],
+                                id_solicitud,
+                                deb["total_debitado"],
+                                f"Reembolso por cancelación de solicitud #{id_solicitud}",
+                            ),
+                        )
+
                 # Liberar financiamientos comprometidos si la solicitud estaba en financiamiento
                 cur.execute(
                     "UPDATE financiamientos SET estado = 'CANCELADO_SIN_SALDO' WHERE id_solicitud = %s AND estado = 'COMPROMETIDO'",
@@ -1181,24 +1206,17 @@ def listar_solicitudes_pendientes():
                 """, (id_usuario,))
             elif rol == "INVERSIONISTA":
                 # El inversionista ve solicitudes abiertas (PENDIENTE/EN_FINANCIAMIENTO)
-                # que puede financiar, excluyendo las de su propia cuenta
-                cur.execute("""
-                    SELECT sp.id_solicitud, sp.estado, sp.monto_solicitado, sp.proposito,
-                           CONCAT(u.nombres, " ", u.apellidos) AS nombre_solicitante,
-                           u.clasificacion_riesgo,
-                           (sp.monto_solicitado - COALESCE(fc.monto_cubierto, 0)) AS monto_faltante
-                    FROM solicitudes_prestamo sp
-                    INNER JOIN usuarios u ON sp.id_solicitante = u.id_usuario
-                    LEFT JOIN (
-                        SELECT id_solicitud, SUM(monto_invertido) AS monto_cubierto
-                        FROM financiamientos
-                        WHERE estado IN ('COMPROMETIDO', 'ACTIVO')
-                        GROUP BY id_solicitud
-                    ) fc ON sp.id_solicitud = fc.id_solicitud
-                    WHERE sp.estado IN ("PENDIENTE", "EN_FINANCIAMIENTO")
-                      AND sp.id_solicitante != %s
-                    ORDER BY sp.fecha_solicitud DESC
-                """, (id_usuario,))
+                # con todos sus montos reales (cubierto, faltante, %, tasa, inversionistas),
+                # excluyendo las de su propia cuenta
+                cur.execute(
+                    """
+                    SELECT *
+                    FROM vw_solicitudes_pendientes
+                    WHERE id_solicitante != %s
+                    ORDER BY fecha_solicitud DESC
+                    """,
+                    (id_usuario,),
+                )
             else:
                 # ADMIN: todas las solicitudes mediante la vista
                 cur.execute("SELECT * FROM vw_solicitudes_pendientes ORDER BY fecha_solicitud DESC")
@@ -1479,22 +1497,116 @@ def registrar_financiamiento():
 
     conn = get_connection()
     try:
-        with conn.cursor() as cur:
-            if not _kyc_aprobado(cur, id_inversionista):
-                return sin_acceso("Tu verificación KYC debe estar aprobada para invertir")
+        conn.begin()
+        try:
+            with conn.cursor() as cur:
+                if not _kyc_aprobado(cur, id_inversionista):
+                    conn.rollback()
+                    return sin_acceso("Tu verificación KYC debe estar aprobada para invertir")
 
-            # Triggers validan saldo disponible, porcentaje de participación y actualizan monto_cubierto
-            cur.execute(
-                """
-                INSERT INTO financiamientos (id_solicitud, id_inversionista, monto_invertido)
-                VALUES (%s, %s, %s)
-                """,
-                (id_solicitud, id_inversionista, monto_val),
-            )
-            id_fin = cur.lastrowid
-        return jsonify({"ok": True, "id_financiamiento": id_fin, "mensaje": "Inversión registrada exitosamente"})
-    except pymysql.MySQLError as e:
-        return manejar_error_sql(e)
+                # Bloquear solicitud y billetera para evitar condiciones de carrera (TOCTOU)
+                cur.execute(
+                    """
+                    SELECT id_solicitante, monto_solicitado, monto_cubierto, estado
+                    FROM solicitudes_prestamo
+                    WHERE id_solicitud = %s
+                    FOR UPDATE
+                    """,
+                    (id_solicitud,),
+                )
+                sol = cur.fetchone()
+                if not sol:
+                    conn.rollback()
+                    return jsonify({"ok": False, "error": "Solicitud de préstamo no encontrada"}), 404
+                if sol["id_solicitante"] == id_inversionista:
+                    conn.rollback()
+                    return jsonify({"ok": False, "error": "No puedes financiar tu propia solicitud de préstamo"}), 400
+                if sol["estado"] not in ("PENDIENTE", "EN_FINANCIAMIENTO"):
+                    conn.rollback()
+                    return jsonify({"ok": False, "error": "La solicitud no acepta nuevos financiamientos en su estado actual"}), 400
+
+                monto_faltante = Decimal(str(sol["monto_solicitado"])) - Decimal(str(sol["monto_cubierto"]))
+                if monto_faltante <= 0:
+                    conn.rollback()
+                    return jsonify({"ok": False, "error": "Esta solicitud ya alcanzó el 100% de financiamiento"}), 400
+                if monto_val > monto_faltante:
+                    conn.rollback()
+                    return jsonify({
+                        "ok": False,
+                        "error": f"El monto a invertir (${monto_val:.2f}) supera el monto faltante (${monto_faltante:.2f})",
+                    }), 400
+
+                cur.execute(
+                    "SELECT saldo_disponible FROM billeteras WHERE id_usuario = %s FOR UPDATE",
+                    (id_inversionista,),
+                )
+                billetera = cur.fetchone()
+                if not billetera or Decimal(str(billetera["saldo_disponible"])) < monto_val:
+                    conn.rollback()
+                    saldo_act = billetera["saldo_disponible"] if billetera else 0
+                    return jsonify({
+                        "ok": False,
+                        "error": f"Saldo insuficiente en tu billetera (${float(saldo_act):.2f}) para invertir ${monto_val:.2f}",
+                    }), 400
+
+                # 1. Registrar financiamiento (triggers calculan % participación y actualizan monto_cubierto)
+                cur.execute(
+                    """
+                    INSERT INTO financiamientos (id_solicitud, id_inversionista, monto_invertido)
+                    VALUES (%s, %s, %s)
+                    """,
+                    (id_solicitud, id_inversionista, monto_val),
+                )
+                id_fin = cur.lastrowid
+
+                # 2. Descontar saldo de la billetera y registrar movimiento SALIDA vía trg_transacciones_after_insert
+                cur.execute(
+                    """
+                    INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
+                    VALUES (%s, %s, 'FINANCIAMIENTO', %s, %s)
+                    """,
+                    (
+                        id_inversionista,
+                        id_solicitud,
+                        monto_val,
+                        f"Inversión en solicitud de préstamo #{id_solicitud}",
+                    ),
+                )
+                id_tx = cur.lastrowid
+
+                cur.execute(
+                    "SELECT saldo_disponible FROM billeteras WHERE id_usuario = %s",
+                    (id_inversionista,),
+                )
+                nuevo_saldo = cur.fetchone()["saldo_disponible"]
+
+                cur.execute(
+                    """
+                    SELECT id_solicitud, monto_solicitado, monto_cubierto,
+                           (monto_solicitado - monto_cubierto) AS monto_faltante,
+                           ROUND((monto_cubierto / monto_solicitado) * 100, 2) AS porcentaje_cubierto,
+                           estado
+                    FROM solicitudes_prestamo
+                    WHERE id_solicitud = %s
+                    """,
+                    (id_solicitud,),
+                )
+                solicitud_actualizada = cur.fetchone()
+            conn.commit()
+        except pymysql.MySQLError as e:
+            conn.rollback()
+            return manejar_error_sql(e)
+        except Exception:
+            conn.rollback()
+            raise
+        return jsonify({
+            "ok": True,
+            "id_financiamiento": id_fin,
+            "id_transaccion": id_tx,
+            "saldo_disponible": nuevo_saldo,
+            "solicitud": solicitud_actualizada,
+            "mensaje": "Inversión registrada y descontada de tu billetera exitosamente",
+        }), 201
     finally:
         conn.close()
 

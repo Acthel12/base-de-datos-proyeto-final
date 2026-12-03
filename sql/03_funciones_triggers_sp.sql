@@ -239,6 +239,8 @@ BEGIN
     DECLARE v_inv_id INT;
     DECLARE v_monto_inv DECIMAL(12, 2);
     DECLARE v_saldo_actual DECIMAL(12, 2);
+    DECLARE v_ya_debitado DECIMAL(12, 2) DEFAULT 0.00;
+    DECLARE v_total_comp DECIMAL(12, 2) DEFAULT 0.00;
     DECLARE v_fallo_saldo BOOLEAN DEFAULT FALSE;
     DECLARE v_inv_fallido INT DEFAULT NULL;
     DECLARE v_fin_fallido INT DEFAULT NULL;
@@ -283,28 +285,42 @@ BEGIN
             LEAVE bucle_validacion;
         END IF;
 
-        SELECT saldo_disponible INTO v_saldo_actual
-        FROM billeteras
+        SELECT COALESCE(SUM(monto), 0.00) INTO v_ya_debitado
+        FROM transacciones
         WHERE id_usuario = v_inv_id
-        FOR UPDATE;
+          AND id_solicitud = p_id_solicitud
+          AND tipo_operacion = 'FINANCIAMIENTO';
 
-        IF v_saldo_actual < v_monto_inv THEN
-            SET v_fallo_saldo = TRUE;
-            SET v_inv_fallido = v_inv_id;
-            SET v_fin_fallido = v_fin_id;
-            SET v_monto_fallido = v_monto_inv;
-            LEAVE bucle_validacion;
+        SELECT COALESCE(SUM(monto_invertido), 0.00) INTO v_total_comp
+        FROM financiamientos
+        WHERE id_solicitud = p_id_solicitud
+          AND id_inversionista = v_inv_id
+          AND estado IN ('COMPROMETIDO', 'ACTIVO');
+
+        IF v_ya_debitado < v_total_comp THEN
+            SELECT saldo_disponible INTO v_saldo_actual
+            FROM billeteras
+            WHERE id_usuario = v_inv_id
+            FOR UPDATE;
+
+            IF v_saldo_actual < v_monto_inv THEN
+                SET v_fallo_saldo = TRUE;
+                SET v_inv_fallido = v_inv_id;
+                SET v_fin_fallido = v_fin_id;
+                SET v_monto_fallido = v_monto_inv;
+                LEAVE bucle_validacion;
+            END IF;
+
+            -- Debita al inversionista (dispara trg_transacciones_after_insert)
+            INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
+            VALUES (
+                v_inv_id,
+                p_id_solicitud,
+                'FINANCIAMIENTO',
+                v_monto_inv,
+                CONCAT('Desembolso de inversión comprometida - Solicitud #', p_id_solicitud)
+            );
         END IF;
-
-        -- Debita al inversionista (dispara trg_transacciones_after_insert)
-        INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
-        VALUES (
-            v_inv_id,
-            p_id_solicitud,
-            'FINANCIAMIENTO',
-            v_monto_inv,
-            CONCAT('Desembolso de inversión comprometida - Solicitud #', p_id_solicitud)
-        );
 
         UPDATE financiamientos
         SET estado = 'ACTIVO'

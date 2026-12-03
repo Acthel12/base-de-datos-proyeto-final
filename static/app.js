@@ -851,10 +851,12 @@
       // Para inversionistas y admin: cargar del marketplace (pendientes API)
       const res = await apiFetch("/api/solicitudes/pendientes");
       const data = await res.json();
-      const lista = data.solicitudes || [];
-      selectInv.innerHTML = lista.map(s =>
-        `<option value="${escapeHtml(s.id_solicitud)}">#${escapeHtml(s.id_solicitud)} - ${escapeHtml(s.nombre_solicitante)} (Falta $${Number(s.monto_faltante).toFixed(2)})</option>`
-      ).join("");
+      const lista = (data.solicitudes || []).filter(s => Number(s.monto_faltante ?? s.monto_solicitado) > 0);
+      selectInv.innerHTML = lista.length
+        ? lista.map(s =>
+            `<option value="${escapeHtml(s.id_solicitud)}">#${escapeHtml(s.id_solicitud)} - ${escapeHtml(s.nombre_solicitante)} (Falta $${Number(s.monto_faltante).toFixed(2)})</option>`
+          ).join("")
+        : '<option value="">No hay solicitudes con monto faltante</option>';
     } else {
       selectInv.innerHTML = '<option value="">Sin acceso al selector</option>';
     }
@@ -926,7 +928,9 @@
           <td class="acciones-td">
             <div class="table-actions">
               ${puedeAprobar ? `<button class="btn btn-accent btn-sm" onclick="aprobarPrestamo(${Number(s.id_solicitud)})">Aprobar</button>` : ""}
-              ${puedeInvertir ? `<button class="btn btn-outline btn-sm" onclick="seleccionarSolicitudInvertir(${Number(s.id_solicitud)})">Invertir</button>` : ""}
+              ${puedeInvertir ? (Number(s.monto_faltante ?? s.monto_solicitado) > 0
+                ? `<button class="btn btn-outline btn-sm" onclick="seleccionarSolicitudInvertir(${Number(s.id_solicitud)})">Invertir</button>`
+                : `<button class="btn btn-soft btn-sm" disabled title="Financiamiento completo al 100%">Cubierta</button>`) : ""}
             </div>
           </td>
         </tr>
@@ -958,19 +962,42 @@
   }
 
   async function invertirEnSolicitud() {
-    const id_solicitud = parseInt(document.getElementById("invSolicitudSelect").value);
+    const id_solicitud = parseInt(document.getElementById("invSolicitudSelect").value, 10);
     const monto_invertido = parseFloat(document.getElementById("invMonto").value);
+    const btn = document.querySelector("#cardInvertir button.btn-primary");
 
-    const res = await apiFetch("/api/financiamientos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id_solicitud, monto_invertido })
-    });
-    const data = await res.json();
-    mostrarAlerta(data.ok ? data.mensaje : data.error, data.ok);
-    if (data.ok) {
-      document.getElementById("invMonto").value = "";
-      await refrescarTodo();
+    if (!id_solicitud || Number.isNaN(id_solicitud) || id_solicitud <= 0) {
+      mostrarAlerta("Selecciona una solicitud válida para invertir", false);
+      return;
+    }
+    if (!monto_invertido || Number.isNaN(monto_invertido) || monto_invertido <= 0) {
+      mostrarAlerta("Ingresa un monto a invertir mayor a 0", false);
+      return;
+    }
+
+    if (btn) btn.disabled = true;
+    try {
+      const res = await apiFetch("/api/financiamientos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id_solicitud, monto_invertido })
+      });
+      const data = await res.json();
+      const ok = Boolean(res.ok && data.ok);
+      mostrarAlerta(ok ? data.mensaje : (data.error || "No se pudo registrar la inversión"), ok);
+      if (ok) {
+        document.getElementById("invMonto").value = "";
+        if (data.saldo_disponible !== undefined && data.saldo_disponible !== null) {
+          actualizarSaldoEnPantalla(data.saldo_disponible);
+        }
+        await refrescarTodo();
+      }
+    } catch (e) {
+      if (e.message !== "Sesión expirada") {
+        mostrarAlerta(e.message || "Error de conexión al registrar la inversión", false);
+      }
+    } finally {
+      if (btn) btn.disabled = false;
     }
   }
 
