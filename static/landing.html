@@ -7,6 +7,7 @@
   <meta name="description" content="TODO Credito conecta personas que necesitan financiamiento con inversionistas que buscan rendimiento. Solicita, invierte y gestiona todo en un solo lugar." />
   <title>TODO Credito — Plataforma de Préstamos P2P</title>
   <link rel="icon" type="image/svg+xml" href="/static/assets/isotipo-dark.svg" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0" />
   <link rel="stylesheet" href="/static/brand.css" />
   <link rel="stylesheet" href="/static/landing.css" />
 </head>
@@ -34,34 +35,32 @@
   </header>
 
   <main id="contenido">
-    <!-- HERO (Matching Figma 01–04 Welcome & Onboarding Desktop) -->
+    <!-- HERO (TODO Credito Welcome & Onboarding) -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <span class="hero-eyebrow" id="heroEyebrow">BIENVENIDO A TOTAL CREDITO</span>
-        <h1 id="hero-title">Tu capital, en movimiento.</h1>
+        <span class="hero-eyebrow" id="heroEyebrow">BIENVENIDO A TODO CREDITO</span>
+        <h1 id="hero-title">Tu capital, en<br /><span class="hero-title-accent">movimiento.</span></h1>
         <p class="hero-subtitle" id="heroSubtitle">
           Solicita un préstamo rápido o invierte en proyectos reales desde una
           plataforma clara, segura y diseñada para darte control total.
         </p>
 
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="/app?registro=1">Comenzar ahora →</a>
+          <a class="btn btn-primary btn-lg" href="/app?registro=1">Comenzar ahora</a>
           <a class="btn btn-soft btn-lg" href="/app">Iniciar sesión</a>
         </div>
 
-        <!-- Onboarding Progress Pills (Figma 02–04) -->
+        <!-- Onboarding Progress Pills -->
         <div class="onboarding-controls" role="tablist" aria-label="Pasos de bienvenida">
           <button type="button" class="progress-pill active" data-slide="0" aria-label="Préstamos rápidos" aria-selected="true"></button>
           <button type="button" class="progress-pill" data-slide="1" aria-label="Seguridad" aria-selected="false"></button>
           <button type="button" class="progress-pill" data-slide="2" aria-label="Acceso fácil" aria-selected="false"></button>
           <span class="onboarding-caption" id="slideCaption">01 / 03 · Préstamos rápidos</span>
         </div>
-
-        <p class="hero-footnote">TODO Credito · Plataforma de préstamos P2P</p>
       </div>
 
       <div class="hero-visual-card">
-        <div class="hero-slide-badge" id="slideBadge">01 · Solicitud ágil</div>
+        <div class="hero-slide-badge" id="slideBadge">01 · Préstamos rápidos</div>
         <img
           id="heroSlideImg"
           src="/static/assets/figma-quick-loan.png"
@@ -80,40 +79,32 @@
     <!-- TRUST STRIP -->
     <section class="trust-strip" aria-label="Garantías de la plataforma">
       <div class="trust-item">
-        <span class="icon-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 20 6v6c0 5-3.4 8.8-8 10-4.6-1.2-8-5-8-10V6l8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
-        </span>
-        <div>
+        <div class="trust-item-copy">
           <strong>Sesión protegida</strong>
           <span>Acceso seguro por rol</span>
         </div>
+        <span class="material-symbols-outlined trust-icon" aria-hidden="true">verified_user</span>
       </div>
       <div class="trust-item">
-        <span class="icon-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
-        </span>
-        <div>
+        <div class="trust-item-copy">
           <strong>Verificación KYC</strong>
           <span>Revisión documental clara</span>
         </div>
+        <span class="material-symbols-outlined trust-icon" aria-hidden="true">badge</span>
       </div>
       <div class="trust-item">
-        <span class="icon-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>
-        </span>
-        <div>
+        <div class="trust-item-copy">
           <strong>Billetera digital</strong>
           <span>Recargas y pagos al instante</span>
         </div>
+        <span class="material-symbols-outlined trust-icon" aria-hidden="true">account_balance_wallet</span>
       </div>
       <div class="trust-item">
-        <span class="icon-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l4 4v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z"/><path d="M14 2v5h5M8 13h8M8 17h5"/></svg>
-        </span>
-        <div>
+        <div class="trust-item-copy">
           <strong>Comprobantes PDF</strong>
           <span>Contratos y recibos listos</span>
         </div>
+        <span class="material-symbols-outlined trust-icon" aria-hidden="true">picture_as_pdf</span>
       </div>
     </section>
 
@@ -290,8 +281,8 @@
     (function () {
       const slides = [
         {
-          eyebrow: "BIENVENIDO A TOTAL CREDITO",
-          title: "Tu capital, en movimiento.",
+          eyebrow: "BIENVENIDO A TODO CREDITO",
+          titleHtml: 'Tu capital, en<br /><span class="hero-title-accent">movimiento.</span>',
           subtitle: "Solicita un préstamo rápido o invierte en proyectos reales desde una plataforma clara, segura y diseñada para darte control total.",
           badge: "01 · Préstamos rápidos",
           caption: "01 / 03 · Préstamos rápidos",
@@ -300,7 +291,7 @@
         },
         {
           eyebrow: "SEGURIDAD INTEGRADA",
-          title: "Protección en cada paso.",
+          titleHtml: 'Protección en<br /><span class="hero-title-accent">cada paso.</span>',
           subtitle: "Verificación de identidad, sesiones firmadas y control transparente de cuotas para operar con total tranquilidad.",
           badge: "02 · Seguridad KYC",
           caption: "02 / 03 · Seguridad y confianza",
@@ -309,7 +300,7 @@
         },
         {
           eyebrow: "ACCESO FÁCIL",
-          title: "Todo bajo tu control.",
+          titleHtml: 'Todo bajo<br /><span class="hero-title-accent">tu control.</span>',
           subtitle: "Administra tu billetera, financia solicitudes abiertas, realiza pagos y descarga comprobantes PDF en cualquier momento.",
           badge: "03 · Reportes claros",
           caption: "03 / 03 · Acceso fácil",
@@ -330,7 +321,7 @@
       function setSlide(idx) {
         const s = slides[idx] || slides[0];
         eyebrow.textContent = s.eyebrow;
-        title.textContent = s.title;
+        title.innerHTML = s.titleHtml;
         subtitle.textContent = s.subtitle;
         badge.textContent = s.badge;
         caption.textContent = s.caption;
