@@ -305,26 +305,57 @@
 
     <div class="grid-2">
       <div class="card" id="recargaCard">
-        <h2>Recargar saldo</h2>
-        <p class="card-note">Acredita fondos a tu billetera desde un método de pago registrado.</p>
-        <div class="form-row">
-          <div>
-            <label>Método de pago</label>
-            <select id="recargaMetodo"></select>
+        <div class="btn-row" style="margin-bottom: 14px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnModoRecarga" onclick="cambiarModoBilletera('recarga')">Recargar saldo</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btnModoRetiro" onclick="cambiarModoBilletera('retiro')">Retirar saldo</button>
+        </div>
+
+        <div id="panelRecarga">
+          <h2>Recargar saldo</h2>
+          <p class="card-note">Acredita fondos a tu billetera desde un método de pago registrado.</p>
+          <div class="form-row">
+            <div>
+              <label>Método de pago</label>
+              <select id="recargaMetodo"></select>
+            </div>
+            <div>
+              <label>Monto</label>
+              <input type="number" id="recargaMonto" step="0.01" min="1" placeholder="0.00" />
+            </div>
           </div>
-          <div>
-            <label>Monto</label>
-            <input type="number" id="recargaMonto" step="0.01" min="1" placeholder="0.00" />
+          <div class="form-row">
+            <div>
+              <label>Concepto</label>
+              <input type="text" id="recargaConcepto" value="Recarga de saldo a billetera digital" />
+            </div>
+          </div>
+          <div class="btn-row card-actions">
+            <button class="btn btn-primary" onclick="recargarBilletera()">Recargar saldo</button>
           </div>
         </div>
-        <div class="form-row">
-          <div>
-            <label>Concepto</label>
-            <input type="text" id="recargaConcepto" value="Recarga de saldo a billetera digital" />
+
+        <div id="panelRetiro" hidden>
+          <h2>Retirar saldo</h2>
+          <p class="card-note">Retira fondos disponibles de tu billetera hacia un método registrado.</p>
+          <div class="form-row">
+            <div>
+              <label>Método de pago</label>
+              <select id="retiroMetodo"></select>
+            </div>
+            <div>
+              <label>Monto</label>
+              <input type="number" id="retiroMonto" step="0.01" min="1" placeholder="0.00" />
+            </div>
           </div>
-        </div>
-        <div class="btn-row card-actions">
-          <button class="btn btn-primary" onclick="recargarBilletera()">Recargar saldo</button>
+          <div class="form-row">
+            <div>
+              <label>Concepto</label>
+              <input type="text" id="retiroConcepto" value="Retiro de saldo de billetera digital" />
+            </div>
+          </div>
+          <div class="btn-row card-actions">
+            <button class="btn btn-primary" onclick="retirarBilletera()">Retirar saldo</button>
+          </div>
         </div>
       </div>
 

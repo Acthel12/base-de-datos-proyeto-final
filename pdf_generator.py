@@ -5,22 +5,23 @@ from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
 # ==============================================================================
-# Identidad visual Nexo - Dual: amarillo (default) + rosa neón (neon theme)
+# Identidad visual Total Crédito - Paleta clara oficial (+ modo neon opcional)
 # ==============================================================================
 
-# Paleta YELLOW (Nexo default / modo financiero)
-BG = (11, 14, 17)           # fondo oscuro
-CARD = (24, 26, 32)         # tarjetas
-CARD_ALT = (20, 23, 28)     # filas alternas
-HEADER_BG = (30, 35, 41)    # cabecera de tablas
-BORDER = (43, 49, 57)       # bordes
-TEXT = (234, 236, 239)      # texto principal
-MUTED = (154, 164, 178)     # texto secundario
-YELLOW = (240, 185, 11)     # acento principal
-YELLOW_LIGHT = (248, 209, 47)
-GREEN = (14, 203, 129)      # entradas / aprobado
-RED = (246, 70, 93)         # salidas / rechazado
-BLUE = (122, 167, 255)      # informativo
+# Paleta Total Crédito (default / modo claro)
+BG = (247, 250, 248)        # #F7FAF8 fondo de página
+CARD = (255, 255, 255)      # #FFFFFF tarjetas
+CARD_ALT = (238, 245, 240)  # #EEF5F0 filas alternas
+HEADER_BG = (232, 248, 237) # #E8F8ED cabecera de tablas
+BORDER = (225, 233, 227)    # #E1E9E3 bordes
+TEXT = (23, 38, 29)         # #17261D texto principal
+MUTED = (109, 120, 112)     # #6D7870 texto secundario
+GREEN = (32, 180, 72)       # #20B448 acento principal / aprobado / entrada
+DARK_GREEN = (23, 59, 38)   # #173B26 verde oscuro (cabeceras / énfasis)
+RED = (220, 38, 38)         # #DC2626 rechazado / salida / cancelado / vencido
+AMBER = (217, 119, 6)       # #D97706 pendiente / parcial / en financiamiento
+BLUE = (37, 99, 235)        # #2563EB informativo
+WHITE = (255, 255, 255)     # #FFFFFF texto sobre badges e isotipo
 
 # Paleta NEON (Referencia / modo HUD cyberpunk)
 NEON_BG = (10, 5, 15)       # fondo oscuro neon
@@ -63,7 +64,7 @@ def _color_estado(valor):
     if any(k in estado for k in ("SALIDA", "RECHAZAD", "VENCID", "CANCELAD", "ANULAD")):
         return RED
     if any(k in estado for k in ("PENDIENTE", "FINANCIAMIENTO", "PARCIAL", "COMPROMETID")):
-        return YELLOW
+        return AMBER
     return BLUE
 
 
@@ -80,17 +81,17 @@ def _color_estado_neon(valor):
     return NEON_ACCENT
 
 
-class NexoPDF(FPDF):
-    """Documento A4 con la identidad visual de la plataforma Nexo.
-    Soporta modo dual: amarillo (default) y neon (tema activado)."""
+class TotalCreditoPDF(FPDF):
+    """Documento A4 con la identidad visual de la plataforma Total Crédito.
+    Soporta modo claro oficial (default) y neon (opcional)."""
 
-    def __init__(self, etiqueta="DOCUMENTO", modo="yellow"):
+    def __init__(self, etiqueta="DOCUMENTO", modo="light"):
         super().__init__(orientation="P", unit="mm", format="A4")
         self.etiqueta = _txt(etiqueta).upper()
         self.set_auto_page_break(auto=True, margin=18)
         self.set_margins(14, 31, 14)
         self.alias_nb_pages()
-        self.modo = modo  # "yellow" o "neon"
+        self.modo = modo  # "light" (default) o "neon"
 
     # --------------------------------------------------------------------------
     # Mapeo de colores por modo
@@ -134,16 +135,22 @@ class NexoPDF(FPDF):
         return MUTED
 
     def _accent(self):
-        """Color acento principal: amarillo en modo yellow, rosa neón en modo neon."""
+        """Color acento principal: verde Total Crédito en modo claro, rosa neón en modo neon."""
         if self._usar_neon():
             return NEON_ACCENT
-        return YELLOW
+        return GREEN
 
     def _accent_light(self):
-        """Color acento luz: cian en modo neon, amarillo claro en modo yellow."""
+        """Color acento secundario: verde oscuro en modo claro, cian en modo neon."""
         if self._usar_neon():
             return NEON_CYAN
-        return YELLOW_LIGHT
+        return DARK_GREEN
+
+    def _header_text(self):
+        """Texto de cabecera de tabla: verde oscuro sobre #E8F8ED en modo claro."""
+        if self._usar_neon():
+            return NEON_ACCENT
+        return DARK_GREEN
 
     def _red(self):
         return RED
@@ -175,21 +182,21 @@ class NexoPDF(FPDF):
         self.set_fill_color(*self._accent())
         self.rect(0, 0, self.w, 1.2, style="F")
 
-        # Marca: logo oficial de Nexo, con respaldo si el archivo no existe
+        # Marca: isotipo limpio Total Crédito ("TC") o imagen PNG/JPG si existe
         if os.path.exists(LOGO_PATH):
             self.image(LOGO_PATH, x=14, y=9.5, w=11, h=11)
         else:
             self.set_fill_color(*self._accent())
             self.rect(14, 9.5, 11, 11, style="F", round_corners=True, corner_radius=2.6)
-            self.set_font("Helvetica", "B", 10)
-            self.set_text_color(*self._bg())
+            self.set_font("Helvetica", "B", 9.5)
+            self.set_text_color(*(self._bg() if self._usar_neon() else WHITE))
             self.set_xy(14, 11.1)
-            self.cell(11, 7, "N", align="C")
+            self.cell(11, 7, "TC", align="C")
 
         self.set_xy(28, 9.8)
         self.set_font("Helvetica", "B", 13)
         self.set_text_color(*self._text())
-        self.cell(40, 6, "Nexo", align="L")
+        self.cell(50, 6, _txt("Total Crédito"), align="L")
 
         self.set_xy(28, 15.8)
         self.set_font("Helvetica", "B", 5.8)
@@ -224,7 +231,7 @@ class NexoPDF(FPDF):
         self.set_y(self.h - 13)
         self.set_font("Helvetica", "", 6.4)
         self.set_text_color(*self._muted())
-        self.cell(0, 4, "Nexo · Documento generado automáticamente", align="L")
+        self.cell(0, 4, _txt("Total Crédito · Documento generado automáticamente"), align="L")
 
         self.set_y(self.h - 13)
         self.cell(0, 4, _txt(f"Página {self.page_no()} de {{nb}}"), align="R")
@@ -251,7 +258,8 @@ class NexoPDF(FPDF):
         badge_color = color if color is not None else self._accent()
         self.set_fill_color(*badge_color)
         self.rect(x, y, ancho, 5.2, style="F", round_corners=True, corner_radius=2.6)
-        tc = text_color if text_color is not None else self._bg()
+        default_tc = self._bg() if self._usar_neon() else WHITE
+        tc = text_color if text_color is not None else default_tc
         self.set_text_color(*tc)
         self.set_xy(x, y + 1.0)
         self.cell(ancho, 3.2, etiqueta, align="C")
@@ -362,7 +370,7 @@ class NexoPDF(FPDF):
     # --------------------------------------------------------------------------
     def _tabla_header(self, columnas):
         self.set_font("Helvetica", "B", 6.4)
-        self.set_text_color(*self._accent())
+        self.set_text_color(*self._header_text())
         self.set_fill_color(*self._header_bg())
         self.set_draw_color(*self._border())
         for titulo, ancho, align in columnas:
@@ -402,13 +410,17 @@ class NexoPDF(FPDF):
         self.ln(3)
 
 
+# Alias de compatibilidad
+NexoPDF = TotalCreditoPDF
+
+
 # ==============================================================================
 # Funciones de compatibilidad para app.py (firmas originales + modo opcional)
 # ==============================================================================
 
-def generar_pdf_comprobante(movimiento, modo="yellow"):
+def generar_pdf_comprobante(movimiento, modo="light"):
     """Genera un comprobante de operación individual."""
-    pdf = NexoPDF("COMPROBANTE", modo=modo)
+    pdf = TotalCreditoPDF("COMPROBANTE", modo=modo)
     pdf.add_page()
     pdf.titulo_documento(
         "Comprobante de operación",
@@ -475,7 +487,7 @@ def generar_pdf_comprobante(movimiento, modo="yellow"):
     pdf.nota("Concepto", movimiento["concepto"])
 
     pdf.nota_final(
-        "Este comprobante certifica la operación registrada en la plataforma Nexo. "
+        "Este comprobante certifica la operación registrada en la plataforma Total Crédito. "
         "Consérvalo como respaldo de tu movimiento."
     )
 
@@ -485,7 +497,7 @@ def generar_pdf_comprobante(movimiento, modo="yellow"):
     return buffer
 
 
-def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="yellow"):
+def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="light"):
     """Genera un PDF completo de un préstamo (ficha detallada)."""
     codigo = solicitud.get("codigo_contrato") or f"#{solicitud['id_solicitud']}"
     estado = solicitud["estado"]
@@ -497,7 +509,7 @@ def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="yello
     total_pagado = sum(float(c["monto_pagado"] or 0) for c in cuotas)
     total_pendiente = sum(pendiente_cuota(c) for c in cuotas)
 
-    pdf = NexoPDF("FICHA DE PRÉSTAMO", modo=modo)
+    pdf = TotalCreditoPDF("FICHA DE PRÉSTAMO", modo=modo)
     pdf.add_page()
     pdf.titulo_documento(
         "Ficha del préstamo",
@@ -582,7 +594,7 @@ def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="yello
         pdf.tabla(columnas, filas)
 
     pdf.nota_final(
-        "Documento informativo generado por Nexo. Las cifras corresponden a la "
+        "Documento informativo generado por Total Crédito. Las cifras corresponden a la "
         "información registrada en la plataforma al momento de la descarga."
     )
 
@@ -592,9 +604,9 @@ def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="yello
     return buffer
 
 
-def generar_pdf_resumen_plataforma(registros, descripcion_filtro, modo="yellow"):
+def generar_pdf_resumen_plataforma(registros, descripcion_filtro, modo="light"):
     """Genera un reporte consolidado filtrado de la plataforma."""
-    pdf = NexoPDF("REPORTE CONSOLIDADO", modo=modo)
+    pdf = TotalCreditoPDF("REPORTE CONSOLIDADO", modo=modo)
     pdf.add_page()
     pdf.titulo_documento("Reporte consolidado", descripcion_filtro)
 
@@ -635,7 +647,7 @@ def generar_pdf_resumen_plataforma(registros, descripcion_filtro, modo="yellow")
     pdf.tabla(columnas, filas)
 
     pdf.nota_final(
-        f"Total de registros incluidos: {len(registros)}. Reporte generado por Nexo "
+        f"Total de registros incluidos: {len(registros)}. Reporte generado por Total Crédito "
         "con los filtros indicados en el encabezado."
     )
 

@@ -76,7 +76,7 @@ CREATE TABLE solicitudes_prestamo (
     plazo_meses INT NOT NULL,
     proposito VARCHAR(255) NOT NULL,
     codigo_contrato VARCHAR(50) NULL UNIQUE,
-    estado ENUM('PENDIENTE', 'EN_FINANCIAMIENTO', 'APROBADO', 'RECHAZADO', 'FINALIZADO') NOT NULL DEFAULT 'PENDIENTE',
+    estado ENUM('PENDIENTE', 'EN_FINANCIAMIENTO', 'APROBADO', 'RECHAZADO', 'FINALIZADO', 'CANCELADO') NOT NULL DEFAULT 'PENDIENTE',
     fecha_solicitud DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     fecha_aprobacion DATETIME NULL,
     CONSTRAINT fk_solicitud_usuario FOREIGN KEY (id_solicitante) REFERENCES usuarios(id_usuario)
