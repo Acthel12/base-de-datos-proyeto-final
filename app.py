@@ -1549,7 +1549,9 @@ def registrar_financiamiento():
                         "error": f"Saldo insuficiente en tu billetera (${float(saldo_act):.2f}) para invertir ${monto_val:.2f}",
                     }), 400
 
-                # 1. Registrar financiamiento (triggers calculan % participación y actualizan monto_cubierto)
+                # 1. Registrar compromiso de financiamiento (triggers calculan % participación,
+                #    validan saldo actual y actualizan monto_cubierto / estado = EN_FINANCIAMIENTO).
+                #    El saldo NO se debita aquí: se debita atómicamente en sp_aprobar_prestamo.
                 cur.execute(
                     """
                     INSERT INTO financiamientos (id_solicitud, id_inversionista, monto_invertido)
@@ -1559,26 +1561,11 @@ def registrar_financiamiento():
                 )
                 id_fin = cur.lastrowid
 
-                # 2. Descontar saldo de la billetera y registrar movimiento SALIDA vía trg_transacciones_after_insert
-                cur.execute(
-                    """
-                    INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
-                    VALUES (%s, %s, 'FINANCIAMIENTO', %s, %s)
-                    """,
-                    (
-                        id_inversionista,
-                        id_solicitud,
-                        monto_val,
-                        f"Inversión en solicitud de préstamo #{id_solicitud}",
-                    ),
-                )
-                id_tx = cur.lastrowid
-
                 cur.execute(
                     "SELECT saldo_disponible FROM billeteras WHERE id_usuario = %s",
                     (id_inversionista,),
                 )
-                nuevo_saldo = cur.fetchone()["saldo_disponible"]
+                saldo_actual = cur.fetchone()["saldo_disponible"]
 
                 cur.execute(
                     """
@@ -1602,10 +1589,9 @@ def registrar_financiamiento():
         return jsonify({
             "ok": True,
             "id_financiamiento": id_fin,
-            "id_transaccion": id_tx,
-            "saldo_disponible": nuevo_saldo,
+            "saldo_disponible": saldo_actual,
             "solicitud": solicitud_actualizada,
-            "mensaje": "Inversión registrada y descontada de tu billetera exitosamente",
+            "mensaje": "Aporte comprometido exitosamente. El saldo se debitará de tu billetera cuando el administrador apruebe el préstamo.",
         }), 201
     finally:
         conn.close()
@@ -1625,7 +1611,15 @@ def aprobar_prestamo(id_solicitud):
             "mensaje": "Préstamo aprobado, saldos transferidos y cronograma de cuotas generado",
         })
     except pymysql.MySQLError as e:
-        return manejar_error_sql(e)
+        codigo = e.args[0] if len(e.args) > 0 else 500
+        mensaje = e.args[1] if len(e.args) > 1 else str(e)
+        es_rollback = "ROLLBACK" in str(mensaje).upper()
+        return jsonify({
+            "ok": False,
+            "error": mensaje,
+            "codigo_sql": codigo,
+            "rollback": es_rollback,
+        }), (409 if es_rollback else 400)
     finally:
         conn.close()
 

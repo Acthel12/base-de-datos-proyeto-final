@@ -239,10 +239,9 @@ BEGIN
     DECLARE v_inv_id INT;
     DECLARE v_monto_inv DECIMAL(12, 2);
     DECLARE v_saldo_actual DECIMAL(12, 2);
-    DECLARE v_ya_debitado DECIMAL(12, 2) DEFAULT 0.00;
-    DECLARE v_total_comp DECIMAL(12, 2) DEFAULT 0.00;
     DECLARE v_fallo_saldo BOOLEAN DEFAULT FALSE;
     DECLARE v_inv_fallido INT DEFAULT NULL;
+    DECLARE v_inv_nombre VARCHAR(205) DEFAULT '';
     DECLARE v_fin_fallido INT DEFAULT NULL;
     DECLARE v_monto_fallido DECIMAL(12, 2) DEFAULT 0.00;
     DECLARE v_mensaje_error VARCHAR(255);
@@ -285,42 +284,28 @@ BEGIN
             LEAVE bucle_validacion;
         END IF;
 
-        SELECT COALESCE(SUM(monto), 0.00) INTO v_ya_debitado
-        FROM transacciones
+        SELECT saldo_disponible INTO v_saldo_actual
+        FROM billeteras
         WHERE id_usuario = v_inv_id
-          AND id_solicitud = p_id_solicitud
-          AND tipo_operacion = 'FINANCIAMIENTO';
+        FOR UPDATE;
 
-        SELECT COALESCE(SUM(monto_invertido), 0.00) INTO v_total_comp
-        FROM financiamientos
-        WHERE id_solicitud = p_id_solicitud
-          AND id_inversionista = v_inv_id
-          AND estado IN ('COMPROMETIDO', 'ACTIVO');
-
-        IF v_ya_debitado < v_total_comp THEN
-            SELECT saldo_disponible INTO v_saldo_actual
-            FROM billeteras
-            WHERE id_usuario = v_inv_id
-            FOR UPDATE;
-
-            IF v_saldo_actual < v_monto_inv THEN
-                SET v_fallo_saldo = TRUE;
-                SET v_inv_fallido = v_inv_id;
-                SET v_fin_fallido = v_fin_id;
-                SET v_monto_fallido = v_monto_inv;
-                LEAVE bucle_validacion;
-            END IF;
-
-            -- Debita al inversionista (dispara trg_transacciones_after_insert)
-            INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
-            VALUES (
-                v_inv_id,
-                p_id_solicitud,
-                'FINANCIAMIENTO',
-                v_monto_inv,
-                CONCAT('Desembolso de inversión comprometida - Solicitud #', p_id_solicitud)
-            );
+        IF v_saldo_actual < v_monto_inv THEN
+            SET v_fallo_saldo = TRUE;
+            SET v_inv_fallido = v_inv_id;
+            SET v_fin_fallido = v_fin_id;
+            SET v_monto_fallido = v_monto_inv;
+            LEAVE bucle_validacion;
         END IF;
+
+        -- Debita al inversionista (dispara trg_transacciones_after_insert)
+        INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
+        VALUES (
+            v_inv_id,
+            p_id_solicitud,
+            'FINANCIAMIENTO',
+            v_monto_inv,
+            CONCAT('Desembolso de inversión comprometida - Solicitud #', p_id_solicitud)
+        );
 
         UPDATE financiamientos
         SET estado = 'ACTIVO'
@@ -337,15 +322,19 @@ BEGIN
         WHERE id_financiamiento = v_fin_fallido;
 
         UPDATE solicitudes_prestamo
-        SET monto_cubierto = monto_cubierto - v_monto_fallido,
-            estado = 'EN_FINANCIAMIENTO'
+        SET monto_cubierto = GREATEST(monto_cubierto - v_monto_fallido, 0.00),
+            estado = IF(monto_cubierto <= 0, 'PENDIENTE', 'EN_FINANCIAMIENTO')
         WHERE id_solicitud = p_id_solicitud;
 
-        SET v_mensaje_error = CONCAT(
-            'ROLLBACK EJECUTADO: El inversionista ID ', v_inv_fallido,
-            ' no posee saldo suficiente ($', v_monto_fallido,
-            '). Ha sido retirado de la solicitud #', p_id_solicitud, '.'
-        );
+        SELECT CONCAT(nombres, ' ', apellidos) INTO v_inv_nombre
+        FROM usuarios
+        WHERE id_usuario = v_inv_fallido;
+
+        SET v_mensaje_error = LEFT(CONCAT(
+            'ROLLBACK: ', COALESCE(v_inv_nombre, CONCAT('ID ', v_inv_fallido)),
+            ' (ID ', v_inv_fallido, ') sin saldo ($', v_monto_fallido,
+            '). Retirado de solicitud #', p_id_solicitud, '.'
+        ), 125);
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_mensaje_error;
     END IF;
 

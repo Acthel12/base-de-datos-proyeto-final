@@ -1002,10 +1002,17 @@
   }
 
   async function aprobarPrestamo(idSolicitud) {
-    const res = await apiFetch(`/api/solicitudes/${idSolicitud}/aprobar`, { method: "POST" });
-    const data = await res.json();
-    mostrarAlerta(data.ok ? data.mensaje : data.error, data.ok);
-    await refrescarTodo();
+    try {
+      const res = await apiFetch(`/api/solicitudes/${idSolicitud}/aprobar`, { method: "POST" });
+      const data = await res.json();
+      const ok = Boolean(res.ok && data.ok);
+      mostrarAlerta(ok ? data.mensaje : (data.error || "No se pudo aprobar el préstamo"), ok);
+      await refrescarTodo();
+    } catch (e) {
+      if (e.message !== "Sesión expirada") {
+        mostrarAlerta(e.message || "Error de conexión al aprobar el préstamo", false);
+      }
+    }
   }
 
   async function cargarSelectPrestamosDetalle() {
