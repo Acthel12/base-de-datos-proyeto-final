@@ -1,7 +1,4 @@
 SET NAMES utf8mb4;
--- ==========================================================
--- 1. USUARIOS, ROLES Y VERIFICACIÓN KYC
--- ==========================================================
 
 CREATE TABLE usuarios (
     id_usuario INT AUTO_INCREMENT PRIMARY KEY,
@@ -30,9 +27,6 @@ CREATE TABLE verificaciones (
     CONSTRAINT fk_verificacion_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
 
--- ==========================================================
--- 2. MÉTODOS DE PAGO DE LA PLATAFORMA Y BILLETERA DIGITAL
--- ==========================================================
 
 CREATE TABLE metodos_plataforma (
     id_metodo_plataforma INT AUTO_INCREMENT PRIMARY KEY,
@@ -62,9 +56,6 @@ CREATE TABLE billeteras (
     CONSTRAINT fk_billetera_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
 
--- ==========================================================
--- 3. SOLICITUDES DE PRÉSTAMO, FINANCIAMIENTOS Y CUOTAS
--- ==========================================================
 
 CREATE TABLE solicitudes_prestamo (
     id_solicitud INT AUTO_INCREMENT PRIMARY KEY,
@@ -109,9 +100,6 @@ CREATE TABLE cuotas (
     CONSTRAINT fk_cuota_solicitud FOREIGN KEY (id_solicitud) REFERENCES solicitudes_prestamo(id_solicitud)
 );
 
--- ==========================================================
--- 4. TRANSACCIONES, DISTRIBUCIONES Y TRAZABILIDAD DE BILLETERA
--- ==========================================================
 
 CREATE TABLE transacciones (
     id_transaccion INT AUTO_INCREMENT PRIMARY KEY,

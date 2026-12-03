@@ -2,9 +2,6 @@ SET NAMES utf8mb4;
 
 DELIMITER //
 
--- ==============================================================================
--- FUNCIÓN AUXILIAR: Tasa de interés anual según clasificación de riesgo
--- ==============================================================================
 CREATE FUNCTION fn_obtener_tasa_usuario(p_id_usuario INT)
 RETURNS DECIMAL(5, 2)
 DETERMINISTIC
@@ -28,9 +25,7 @@ BEGIN
     RETURN v_tasa;
 END //
 
--- ==============================================================================
--- FUNCIÓN 1: Cálculo dinámico del valor total del préstamo con intereses
--- ==============================================================================
+
 CREATE FUNCTION fn_calcular_total_prestamo(
     p_monto DECIMAL(12, 2),
     p_id_usuario INT,
@@ -49,9 +44,7 @@ BEGIN
     RETURN p_monto + v_interes_total;
 END //
 
--- ==============================================================================
--- FUNCIÓN 2: Cálculo proporcional de reparto para cada inversionista
--- ==============================================================================
+
 CREATE FUNCTION fn_calcular_reparto_inversionista(
     p_monto_pago DECIMAL(12, 2),
     p_monto_invertido DECIMAL(12, 2),
@@ -73,9 +66,6 @@ DELIMITER ;
 
 DELIMITER //
 
--- ==============================================================================
--- TRIGGER 1: Crear billetera digital automáticamente al registrar un usuario
--- ==============================================================================
 CREATE TRIGGER trg_usuarios_after_insert
 AFTER INSERT ON usuarios
 FOR EACH ROW
@@ -84,9 +74,7 @@ BEGIN
     VALUES (NEW.id_usuario, 0.00);
 END //
 
--- ==============================================================================
--- TRIGGER 2: Asignar tasa y monto total dinámicamente al crear solicitud
--- ==============================================================================
+
 CREATE TRIGGER trg_solicitudes_before_insert
 BEFORE INSERT ON solicitudes_prestamo
 FOR EACH ROW
@@ -99,9 +87,7 @@ BEGIN
     );
 END //
 
--- ==============================================================================
--- TRIGGER 3: Validar fondeo y calcular % de participación antes de invertir
--- ==============================================================================
+
 CREATE TRIGGER trg_financiamientos_before_insert
 BEFORE INSERT ON financiamientos
 FOR EACH ROW
@@ -146,9 +132,7 @@ BEGIN
     SET NEW.porcentaje_participacion = ROUND((NEW.monto_invertido / v_monto_solicitado) * 100, 4);
 END //
 
--- ==============================================================================
--- TRIGGER 4: Actualizar monto cubierto y estado del préstamo al entrar aporte
--- ==============================================================================
+
 CREATE TRIGGER trg_financiamientos_after_insert
 AFTER INSERT ON financiamientos
 FOR EACH ROW
@@ -159,9 +143,7 @@ BEGIN
     WHERE id_solicitud = NEW.id_solicitud;
 END //
 
--- ==============================================================================
--- TRIGGER 5: Actualizar billetera y registrar movimiento en cada transacción
--- ==============================================================================
+
 CREATE TRIGGER trg_transacciones_after_insert
 AFTER INSERT ON transacciones
 FOR EACH ROW
@@ -223,9 +205,7 @@ DELIMITER ;
 
 DELIMITER //
 
--- ==============================================================================
--- PROCEDIMIENTO 1: Aprobación de préstamo con validación atómica y rollback
--- ==============================================================================
+
 CREATE PROCEDURE sp_aprobar_prestamo(IN p_id_solicitud INT)
 BEGIN
     DECLARE v_id_solicitante INT;
@@ -297,7 +277,6 @@ BEGIN
             LEAVE bucle_validacion;
         END IF;
 
-        -- Debita al inversionista (dispara trg_transacciones_after_insert)
         INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
         VALUES (
             v_inv_id,
@@ -313,7 +292,6 @@ BEGIN
     END LOOP;
     CLOSE cur_inversionistas;
 
-    -- Si algún inversionista dejó de tener saldo: ROLLBACK + retiro del inversionista + alerta
     IF v_fallo_saldo THEN
         ROLLBACK;
 
@@ -338,7 +316,6 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_mensaje_error;
     END IF;
 
-    -- Acredita el capital completo en la billetera del solicitante
     INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
     VALUES (
         v_id_solicitante,
@@ -348,20 +325,17 @@ BEGIN
         CONCAT('Desembolso de préstamo aprobado - Solicitud #', p_id_solicitud)
     );
 
-    -- Actualiza estado del préstamo y genera código de contrato
     UPDATE solicitudes_prestamo
     SET estado = 'APROBADO',
         fecha_aprobacion = NOW(),
         codigo_contrato = CONCAT('CTR-', YEAR(NOW()), '-', LPAD(p_id_solicitud, 5, '0'))
     WHERE id_solicitud = p_id_solicitud;
 
-    -- Genera el cronograma de cuotas mensuales
     SET v_interes_total = v_monto_total_pagar - v_monto_solicitado;
     SET v_cap_cuota = ROUND(v_monto_solicitado / v_plazo_meses, 2);
     SET v_int_cuota = ROUND(v_interes_total / v_plazo_meses, 2);
 
     WHILE v_i <= v_plazo_meses DO
-        -- Ajuste de redondeo en la última cuota
         IF v_i = v_plazo_meses THEN
             SET v_cap_cuota = v_monto_solicitado - (v_cap_cuota * (v_plazo_meses - 1));
             SET v_int_cuota = v_interes_total - (v_int_cuota * (v_plazo_meses - 1));
@@ -382,10 +356,7 @@ BEGIN
     COMMIT;
 END //
 
--- ==============================================================================
--- PROCEDIMIENTO 2: Pago de cuotas (abono parcial, total o múltiples cuotas)
--- y distribución proporcional automática hacia cada financiamiento activo
--- ==============================================================================
+
 CREATE PROCEDURE sp_pagar_cuotas(
     IN p_id_solicitud INT,
     IN p_monto_pago DECIMAL(12, 2)
@@ -485,7 +456,6 @@ BEGIN
         SET MESSAGE_TEXT = 'Saldo insuficiente en la billetera del solicitante para efectuar el pago.';
     END IF;
 
-    -- 1. Registrar transacción de salida del solicitante (actualiza billetera vía trigger)
     INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
     VALUES (
         v_id_solicitante,
@@ -496,7 +466,6 @@ BEGIN
     );
     SET v_id_tx_pago = LAST_INSERT_ID();
 
-    -- 2. Aplicar el pago en cascada a una o varias cuotas pendientes/parciales
     SET v_remanente = p_monto_pago;
     OPEN cur_cuotas;
     bucle_cuotas: LOOP
@@ -507,8 +476,6 @@ BEGIN
 
         SET v_saldo_cuota = (v_cuota_total + v_cuota_mora) - v_cuota_pagada;
         SET v_aplicar_ahora = LEAST(v_remanente, v_saldo_cuota);
-        -- Se calcula primero en una variable: MySQL evalúa las asignaciones del UPDATE
-        -- de izquierda a derecha y, sin esto, un abono parcial marcaría la cuota PAGADA.
         SET v_nuevo_pagado = v_cuota_pagada + v_aplicar_ahora;
 
         UPDATE cuotas
@@ -526,7 +493,6 @@ BEGIN
 
     SET v_total_aplicado = p_monto_pago - v_remanente;
 
-    -- 3. Repartir proporcionalmente a cada inversionista usando la función de reparto
     SELECT id_usuario INTO v_admin_id
     FROM usuarios
     WHERE rol = 'ADMIN'
@@ -549,7 +515,6 @@ BEGIN
         SET v_comision = ROUND(v_importe_bruto * 0.02, 2); -- 2% comisión de plataforma
         SET v_importe_neto = v_importe_bruto - v_comision;
 
-        -- Acredita el neto en la billetera del inversionista (actualiza billetera vía trigger)
         INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
         VALUES (
             v_inv_id,
@@ -560,14 +525,12 @@ BEGIN
         );
         SET v_id_tx_dist = LAST_INSERT_ID();
 
-        -- Registra el detalle de distribución ligado directamente al financiamiento
         INSERT INTO distribuciones (
             id_transaccion, id_financiamiento, importe_bruto, descuento_comision, importe_neto
         ) VALUES (
             v_id_tx_dist, v_fin_id, v_importe_bruto, v_comision, v_importe_neto
         );
 
-        -- Acredita la comisión retenida (2%) a la cuenta administrativa de la plataforma
         IF v_comision > 0 AND v_admin_id IS NOT NULL THEN
             INSERT INTO transacciones (id_usuario, id_solicitud, tipo_operacion, monto, concepto)
             VALUES (
@@ -581,7 +544,6 @@ BEGIN
     END LOOP;
     CLOSE cur_financiamientos;
 
-    -- 4. Verificar si todas las cuotas quedaron saldadas para cerrar el préstamo
     SELECT COUNT(*) INTO v_cuotas_restantes
     FROM cuotas
     WHERE id_solicitud = p_id_solicitud AND estado_cuota <> 'PAGADA';

@@ -1,9 +1,6 @@
 SET NAMES utf8mb4;
 
--- ==============================================================================
--- 1. VISTA DE SOLICITUDES PENDIENTES / EN FINANCIAMIENTO
--- Muestra solicitudes no aprobadas aún o con capital pendiente por cubrir.
--- ==============================================================================
+
 CREATE OR REPLACE VIEW vw_solicitudes_pendientes AS
 SELECT 
     sp.id_solicitud,
@@ -47,10 +44,7 @@ GROUP BY
     sp.estado,
     sp.fecha_solicitud;
 
--- ==============================================================================
--- 2. VISTA DE HISTORIAL DE MOVIMIENTOS DE BILLETERA
--- Trazabilidad completa de entradas y salidas por usuario, operación y contrato.
--- ==============================================================================
+
 CREATE OR REPLACE VIEW vw_historial_movimientos_billetera AS
 SELECT 
     mb.id_movimiento,
@@ -85,10 +79,7 @@ LEFT JOIN metodos_pago_usuario mpu
 LEFT JOIN metodos_plataforma mp 
     ON mpu.id_metodo_plataforma = mp.id_metodo_plataforma;
 
--- ==============================================================================
--- 3. VISTA GENERADORA DE REPORTES (PARA FILTROS WHERE Y EXPORTACIÓN A PDF)
--- Consolida préstamos, inversiones, pagos y comisiones en una estructura plana.
--- ==============================================================================
+
 CREATE OR REPLACE VIEW vw_reportes_plataforma AS
 SELECT 
     t.id_transaccion,
