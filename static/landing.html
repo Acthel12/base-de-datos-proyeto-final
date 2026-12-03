@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2E59C6" />
   <meta name="description" content="TODO Credito conecta personas que necesitan financiamiento con inversionistas que buscan rendimiento. Solicita, invierte y gestiona todo en un solo lugar." />
   <title>TODO Credito — Plataforma de Préstamos P2P</title>
-  <link rel="icon" type="image/svg+xml" href="/static/assets/isotipo-dark.svg" />
+  <link rel="icon" type="image/svg+xml" href="/static/assets/isotipo-light.svg" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0" />
   <link rel="stylesheet" href="/static/brand.css" />
   <link rel="stylesheet" href="/static/landing.css" />
@@ -109,49 +109,45 @@
     </section>
 
     <!-- ROLES -->
-    <section class="section" id="beneficios" aria-labelledby="roles-title">
-      <div class="section-head">
-        <span class="section-eyebrow">Dos caminos, una plataforma</span>
-        <h2 id="roles-title">Elige cómo quieres participar</h2>
-        <p>Crea una cuenta con el rol que necesitas. Cada panel muestra exactamente las herramientas que te corresponden.</p>
-      </div>
+    <section class="section roles-section" id="beneficios" data-theme="light" aria-labelledby="roles-title">
+      <div class="roles-inner">
+        <div class="roles-head">
+          <span class="roles-kicker">DOS CAMINOS, UNA PLATAFORMA</span>
+          <h2 id="roles-title" class="tc-heading roles-title">Elige cómo quieres participar</h2>
+          <p class="roles-subtitle">Crea una cuenta con el rol que necesitas. Cada panel muestra exactamente las herramientas que te corresponden.</p>
+        </div>
 
-      <div class="role-grid">
-        <article class="role-card">
-          <div class="role-card-top">
-            <span class="icon-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-            </span>
-            <span class="role-pill">Financiamiento</span>
-          </div>
-          <h3>Solicitante</h3>
-          <p class="role-desc">Publica tu solicitud, recibe financiamiento de la comunidad y lleva el control de cada cuota desde tu billetera.</p>
-          <div class="role-divider"></div>
-          <ul class="check-list">
-            <li>Solicitudes aprobadas en minutos</li>
-            <li>Cronograma de cuotas claro</li>
-            <li>Historial y comprobantes PDF</li>
-          </ul>
-          <a class="btn btn-primary btn-block" href="/app?registro=1&amp;rol=SOLICITANTE">Empezar como solicitante →</a>
-        </article>
+        <div class="role-grid">
+          <article class="role-card role-card-borrower">
+            <div class="role-card-top">
+              <span class="role-pill role-pill-blue">Financiamiento</span>
+            </div>
+            <h3 class="tc-heading">Solicitante</h3>
+            <p class="role-desc">Publica tu solicitud, recibe financiamiento de la comunidad y lleva el control de cada cuota desde tu billetera.</p>
+            <div class="role-divider"></div>
+            <ul class="check-list check-list-blue">
+              <li>Solicitudes aprobadas en minutos</li>
+              <li>Cronograma de cuotas claro</li>
+              <li>Historial y comprobantes PDF</li>
+            </ul>
+            <a class="btn tc-btn-primary role-btn" href="/app?registro=1&amp;rol=SOLICITANTE">Empezar como solicitante</a>
+          </article>
 
-        <article class="role-card">
-          <div class="role-card-top">
-            <span class="icon-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
-            </span>
-            <span class="role-pill">Rendimiento</span>
-          </div>
-          <h3>Inversionista</h3>
-          <p class="role-desc">Explora solicitudes abiertas, financia las que elijas y revisa tus rendimientos en un solo panel ordenado.</p>
-          <div class="role-divider"></div>
-          <ul class="check-list">
-            <li>Mercado de solicitudes abiertas</li>
-            <li>Inversiones diversificadas</li>
-            <li>Reportes descargables al instante</li>
-          </ul>
-          <a class="btn btn-primary btn-block" href="/app?registro=1&amp;rol=INVERSIONISTA">Empezar como inversionista →</a>
-        </article>
+          <article class="role-card role-card-investor">
+            <div class="role-card-top">
+              <span class="role-pill role-pill-green">Rendimiento</span>
+            </div>
+            <h3 class="tc-heading">Inversionista</h3>
+            <p class="role-desc">Explora solicitudes abiertas, financia las que elijas y revisa tus rendimientos en un solo panel ordenado.</p>
+            <div class="role-divider"></div>
+            <ul class="check-list check-list-green">
+              <li>Mercado de solicitudes abiertas</li>
+              <li>Inversiones diversificadas</li>
+              <li>Reportes descargables al instante</li>
+            </ul>
+            <a class="btn tc-btn-success role-btn" href="/app?registro=1&amp;rol=INVERSIONISTA">Empezar como inversionista</a>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -257,7 +253,7 @@
         </div>
       </div>
       <div class="final-illustration">
-        <img src="/static/assets/figma-card-illustration.png" alt="Ilustración de tarjeta segura y finanzas" width="320" height="320" loading="lazy" />
+        <img src="/static/assets/figma-quick-loan.png" alt="Ilustración de tarjeta segura y finanzas" width="320" height="320" loading="lazy" />
       </div>
     </section>
   </main>

@@ -42,7 +42,7 @@ h1, h2, h3, h4 {
   font-family: var(--font-display, 'Arimo', system-ui, -apple-system, sans-serif);
 }
 
-img { display: block; max-width: 100%; height: auto; }
+img { display: block; max-width: 110%; height: auto; }
 a { color: inherit; text-decoration: none; }
 
 .skip-link {
@@ -236,7 +236,7 @@ main {
 }
 
 .hero-title-accent {
-  color: var(--tc-blue);
+  color: var(--tc-green);
 }
 
 .hero-subtitle {
@@ -456,56 +456,98 @@ main {
 }
 
 /* ==========================================================================
-   ROLE CARDS (Figma Loan Card pattern)
+   ROLE CARDS (Two paths, one platform)
    ========================================================================== */
+.roles-section {
+  background: var(--tc-bg-surface);
+  font-family: var(--font-body);
+  border-radius: var(--tc-radius-lg);
+}
+
+.roles-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 72px 24px;
+}
+
+.roles-kicker {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tc-blue);
+}
+
+.roles-title {
+  color: var(--tc-carbon);
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  line-height: 1.12;
+  margin: 10px 0 12px;
+}
+
+.roles-subtitle {
+  margin: 0 0 36px;
+  color: var(--tc-text-muted);
+  max-width: 640px;
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+
 .role-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
 }
 
 .role-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  background: var(--tc-bg-surface);
+  border: 1px solid rgba(33, 33, 33, 0.1);
+  border-radius: var(--tc-radius-md);
   padding: 28px;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow);
 }
 
 .role-card-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
+  justify-content: flex-end;
+  margin-bottom: 6px;
 }
 
 .role-pill {
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--primary);
+  border-radius: var(--tc-radius-pill);
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 700;
+  padding: 5px 14px;
+}
+
+.role-pill-blue {
+  background: var(--tc-blue-soft);
+  color: var(--tc-blue);
+}
+
+.role-pill-green {
+  background: var(--tc-green-soft);
+  color: var(--tc-green);
 }
 
 .role-card h3 {
-  margin: 0 0 8px;
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: var(--text);
+  margin: 0 0 10px;
+  font-size: 1.45rem;
+  color: var(--tc-carbon);
 }
 
 .role-desc {
   margin: 0;
-  color: var(--muted);
+  color: var(--tc-text-muted);
   font-size: 0.96rem;
+  line-height: 1.55;
 }
 
 .role-divider {
-  height: 1px;
-  background: var(--border);
+  border-top: 1px solid rgba(33, 33, 33, 0.08);
   margin: 20px 0;
 }
 
@@ -519,8 +561,8 @@ main {
 
 .check-list li {
   position: relative;
-  padding-left: 28px;
-  color: var(--text);
+  padding-left: 26px;
+  color: var(--tc-carbon);
   font-size: 0.95rem;
 }
 
@@ -528,21 +570,35 @@ main {
   content: "✓";
   position: absolute;
   left: 0;
-  top: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--primary);
-  font-size: 0.75rem;
+  top: 0;
+  font-size: 1rem;
   font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  line-height: 1.4;
 }
 
-.role-card .btn {
+.check-list-blue li::before {
+  color: var(--tc-blue);
+}
+
+.check-list-green li::before {
+  color: var(--tc-green);
+}
+
+.role-btn {
   margin-top: auto;
+  width: 100%;
+  border-radius: var(--tc-radius-sm);
+  padding: 12px 20px;
+  font-weight: 700;
+  height: auto;
+}
+
+.role-btn.tc-btn-primary:hover {
+  background: var(--tc-blue-hover);
+}
+
+.role-btn.tc-btn-success:hover {
+  background: var(--tc-green-hover);
 }
 
 /* ==========================================================================
@@ -677,7 +733,7 @@ main {
    FINAL CTA (Dark Green #173b26 Figma Account Introduction panel)
    ========================================================================== */
 .final-cta {
-  background: var(--accent-dark);
+  background: var(--card);
   border-radius: var(--radius-xl);
   padding: 56px;
   margin-bottom: 72px;
@@ -703,12 +759,12 @@ main {
   font-size: clamp(1.9rem, 3vw, 2.6rem);
   font-weight: 700;
   line-height: 1.2;
-  color: #ffffff;
+  color: var(--primary);
 }
 
 .final-copy p {
   margin: 0 0 28px;
-  color: var(--accent-mint);
+  color: var(--accent-dark);
   font-size: 1.08rem;
   max-width: 520px;
 }
@@ -726,7 +782,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  max-width: 340px;
+  max-width: 460px;
   margin-left: auto;
 }
 
