@@ -353,23 +353,85 @@
     docs.replaceChildren();
     if (!v) return;
 
-    const enlaces = CAMPOS_DOCUMENTO_KYC.filter(c => v.documentos && v.documentos[c.clave]);
-    if (enlaces.length === 0) {
+    const algunCargado = CAMPOS_DOCUMENTO_KYC.some(c => v.documentos && v.documentos[c.clave]);
+    if (!algunCargado) {
       const nota = document.createElement("p");
       nota.textContent = "Aún no hay documentos cargados.";
       docs.appendChild(nota);
-      return;
     }
 
-    enlaces.forEach(c => {
-      const enlace = document.createElement("a");
-      enlace.className = "doc-link";
-      enlace.href = `/api/verificacion/${v.id_verificacion}/documento/${c.clave}`;
-      enlace.target = "_blank";
-      enlace.rel = "noopener";
-      enlace.textContent = c.codigo;
-      docs.appendChild(enlace);
+    CAMPOS_DOCUMENTO_KYC.forEach(c => {
+      const disponible = Boolean(v.documentos && v.documentos[c.clave]);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = c.codigo;
+      if (disponible) {
+        btn.className = "doc-link";
+        btn.title = `Ver documento ${c.codigo}`;
+        btn.onclick = () => abrirDocumentoKYC(v.id_verificacion, c.clave, c.codigo);
+      } else {
+        btn.className = "doc-missing";
+        btn.disabled = true;
+        btn.title = `Documento ${c.codigo} aún no cargado`;
+      }
+      docs.appendChild(btn);
     });
+  }
+
+  let _kycBlobUrlActual = null;
+
+  async function abrirDocumentoKYC(idVerificacion, tipo, codigo) {
+    try {
+      const res = await apiFetch(`/api/verificacion/${idVerificacion}/documento/${tipo}`);
+      if (!res.ok) {
+        let mensaje = "El documento aún no fue cargado";
+        try {
+          const errData = await res.json();
+          if (errData && errData.error) mensaje = errData.error;
+        } catch (_) {}
+        mostrarAlerta(mensaje, false);
+        return;
+      }
+      const blob = await res.blob();
+      if (_kycBlobUrlActual) {
+        URL.revokeObjectURL(_kycBlobUrlActual);
+      }
+      _kycBlobUrlActual = URL.createObjectURL(blob);
+      const modal = document.getElementById("modalDocumentoKYC");
+      const titulo = document.getElementById("modalDocumentoTitulo");
+      const body = document.getElementById("modalDocumentoBody");
+      if (titulo) titulo.textContent = `Documento KYC · ${codigo}`;
+      if (body) {
+        const img = document.createElement("img");
+        img.alt = `Vista previa del documento KYC ${codigo}`;
+        img.src = _kycBlobUrlActual;
+        img.style.maxWidth = "100%";
+        img.style.maxHeight = "70vh";
+        img.style.borderRadius = "12px";
+        img.style.border = "1px solid var(--border)";
+        body.replaceChildren(img);
+      }
+      if (modal) {
+        modal.hidden = false;
+        document.body.style.overflow = "hidden";
+      }
+    } catch (e) {
+      if (e.message !== "Sesión expirada") {
+        mostrarAlerta(e.message || "No se pudo cargar el documento", false);
+      }
+    }
+  }
+
+  function cerrarModalDocumentoKYC() {
+    const modal = document.getElementById("modalDocumentoKYC");
+    const body = document.getElementById("modalDocumentoBody");
+    if (modal) modal.hidden = true;
+    if (body) body.replaceChildren();
+    if (_kycBlobUrlActual) {
+      URL.revokeObjectURL(_kycBlobUrlActual);
+      _kycBlobUrlActual = null;
+    }
+    document.body.style.overflow = "";
   }
 
   async function cargarVerificacion() {
@@ -463,18 +525,21 @@
         docLinks.className = "doc-links";
         CAMPOS_DOCUMENTO_KYC.forEach(c => {
           if (!v[`tiene_${c.clave}`]) {
-            const ausente = document.createElement("span");
+            const ausente = document.createElement("button");
+            ausente.type = "button";
             ausente.className = "doc-missing";
+            ausente.disabled = true;
+            ausente.title = `Documento ${c.codigo} aún no cargado`;
             ausente.textContent = c.codigo;
             docLinks.appendChild(ausente);
             return;
           }
-          const enlace = document.createElement("a");
+          const enlace = document.createElement("button");
+          enlace.type = "button";
           enlace.className = "doc-link";
-          enlace.href = `/api/verificacion/${v.id_verificacion}/documento/${c.clave}`;
-          enlace.target = "_blank";
-          enlace.rel = "noopener";
+          enlace.title = `Ver documento ${c.codigo}`;
           enlace.textContent = c.codigo;
+          enlace.onclick = () => abrirDocumentoKYC(v.id_verificacion, c.clave, c.codigo);
           docLinks.appendChild(enlace);
         });
         tdDocs.appendChild(docLinks);
@@ -584,12 +649,17 @@
     `).join("");
   }
 
-  function abrirModalMetodoPago(metodo = null) {
+  async function abrirModalMetodoPago(metodo = null) {
     const modal = document.getElementById("modalMetodoPago");
     const form = document.getElementById("formMetodoPago");
     form.reset();
     document.getElementById("metodoEditId").value = "";
     document.getElementById("modalMetodoTitulo").textContent = "Agregar método de pago";
+    // Cargar catálogo de métodos de plataforma si no está cargado
+    const sel = document.getElementById("metodoPlataforma");
+    if (sel.options.length <= 1) {
+      await cargarMetodosPlataforma();
+    }
     if (metodo) {
       document.getElementById("metodoEditId").value = metodo.id_metodo_usuario;
       document.getElementById("modalMetodoTitulo").textContent = "Editar método de pago";
@@ -598,11 +668,6 @@
       document.getElementById("metodoTokenPago").value = metodo.token_pago || "";
       document.getElementById("metodoTokenCobro").value = metodo.token_cobro || "";
       document.getElementById("metodoPrincipal").checked = metodo.es_principal;
-    }
-    // Cargar catálogo de métodos de plataforma si no está cargado
-    const sel = document.getElementById("metodoPlataforma");
-    if (sel.options.length <= 1) {
-      cargarMetodosPlataforma();
     }
     modal.hidden = false;
     document.body.style.overflow = "hidden";
@@ -616,8 +681,10 @@
 
   async function guardarMetodoPago(event) {
     event.preventDefault();
+    const form = event.currentTarget;
+    const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
     const id_metodo_usuario = document.getElementById("metodoEditId").value;
-    const id_metodo_plataforma = parseInt(document.getElementById("metodoPlataforma").value);
+    const id_metodo_plataforma = parseInt(document.getElementById("metodoPlataforma").value, 10);
     const detalles = document.getElementById("metodoDetalles").value.trim();
     const token_pago = document.getElementById("metodoTokenPago").value.trim() || null;
     const token_cobro = document.getElementById("metodoTokenCobro").value.trim() || null;
@@ -629,25 +696,30 @@
     }
 
     const payload = { id_metodo_plataforma, detalles, token_pago, token_cobro, es_principal };
-    let res, data;
-    if (id_metodo_usuario) {
-      res = await apiFetch(`/api/usuarios/${actorActual.id_usuario}/metodos-pago/${id_metodo_usuario}`, {
-        method: "PUT",
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const url = id_metodo_usuario
+        ? `/api/usuarios/${actorActual.id_usuario}/metodos-pago/${id_metodo_usuario}`
+        : `/api/usuarios/${actorActual.id_usuario}/metodos-pago`;
+      const method = id_metodo_usuario ? "PUT" : "POST";
+
+      const res = await apiFetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-    } else {
-      res = await apiFetch(`/api/usuarios/${actorActual.id_usuario}/metodos-pago`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-    }
-    data = await res.json();
-    mostrarAlerta(data.ok ? data.mensaje : data.error, data.ok);
-    if (data.ok) {
-      cerrarModalMetodoPago();
-      await cargarMetodosUsuario();
+      const data = await res.json();
+      mostrarAlerta(data.ok ? data.mensaje : (data.error || "No se pudo guardar el método de pago"), Boolean(res.ok && data.ok));
+      if (res.ok && data.ok) {
+        cerrarModalMetodoPago();
+        await cargarMetodosUsuario();
+      }
+    } catch (e) {
+      if (e.message !== "Sesión expirada") {
+        mostrarAlerta(e.message || "Error al guardar el método de pago", false);
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   }
 
@@ -725,7 +797,12 @@
     const res = await apiFetch(`/api/billetera/movimientos?${params.toString()}`);
     const data = await res.json();
     const tbody = document.getElementById("tablaMovimientos");
-    tbody.innerHTML = (data.movimientos || []).map(m => `
+    tbody.innerHTML = (data.movimientos || []).map(m => {
+      const partesFecha = String(m.fecha_movimiento || "").trim().split(/\s+/);
+      const fechaHtml = partesFecha.length >= 2
+        ? `<span class="fecha-linea">${escapeHtml(partesFecha[0])}</span><span class="fecha-linea fecha-hora">${escapeHtml(partesFecha.slice(1).join(" "))}</span>`
+        : `<span class="fecha-linea">${escapeHtml(m.fecha_movimiento)}</span>`;
+      return `
       <tr>
         <td>#${escapeHtml(m.id_transaccion)}</td>
         <td>${escapeHtml(m.nombre_usuario)}</td>
@@ -735,10 +812,11 @@
         <td class="num">$${Number(m.saldo_anterior).toFixed(2)}</td>
         <td class="num"><strong>$${Number(m.saldo_posterior).toFixed(2)}</strong></td>
         <td>${escapeHtml(m.concepto)}</td>
-        <td>${escapeHtml(m.fecha_movimiento)}</td>
+        <td class="col-fecha">${fechaHtml}</td>
         <td class="acciones-td"><div class="table-actions"><a class="btn btn-outline btn-sm" href="/api/pdf/comprobante/${Number(m.id_transaccion)}" target="_blank" rel="noopener">PDF</a></div></td>
       </tr>
-    `).join("");
+    `;
+    }).join("");
   }
 
   async function crearSolicitud() {
@@ -1129,6 +1207,7 @@
       await cargarMovimientos(true);
     } else {
       await actualizarSaldoHeader();
+      await cargarMetodosUsuario();
       await cargarMovimientos();
     }
     await cargarSolicitudesPendientes();

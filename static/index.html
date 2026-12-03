@@ -433,7 +433,7 @@
     <div class="card">
       <h2>Movimientos de billetera</h2>
       <div class="table-wrap">
-        <table>
+        <table class="table-movimientos">
           <thead>
             <tr>
               <th>ID</th>
@@ -865,6 +865,18 @@
       </div>
     </div>
   </section>
+
+  <!-- Modal para vista previa segura de documentos KYC -->
+  <div id="modalDocumentoKYC" class="modal" hidden>
+    <div class="modal-overlay" onclick="cerrarModalDocumentoKYC()"></div>
+    <div class="modal-content" style="max-width: 680px;">
+      <h3 id="modalDocumentoTitulo">Documento KYC</h3>
+      <div id="modalDocumentoBody" style="margin: 14px 0; text-align: center;"></div>
+      <div class="btn-row">
+        <button type="button" class="btn" style="background: #2563EB; border-color: #2563EB; color: #FFFFFF;" onclick="cerrarModalDocumentoKYC()">Cerrar</button>
+      </div>
+    </div>
+  </div>
 </main>
 
 <script src="/static/app.js"></script>

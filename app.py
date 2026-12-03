@@ -31,6 +31,7 @@ class CustomJSONProvider(DefaultJSONProvider):
 
 app = Flask(__name__, static_folder="static")
 app.json = CustomJSONProvider(app)
+app.json.ensure_ascii = False
 _cors_origins = [
     o.strip()
     for o in os.getenv("CORS_ORIGINS", "http://localhost:5000,http://127.0.0.1:5000").split(",")
@@ -471,12 +472,17 @@ def _validar_imagen_kyc(archivo):
     return extension
 
 
+def _documento_kyc_disponible(relativa):
+    ruta = _ruta_absoluta_kyc(relativa)
+    return bool(ruta and ruta.is_file())
+
+
 def _verificacion_publica(fila):
     if not fila:
         return None
     datos = dict(fila)
     datos["documentos"] = {
-        campo: bool(datos.get(f"img_{campo}")) for campo in CAMPOS_KYC
+        campo: _documento_kyc_disponible(datos.get(f"img_{campo}")) for campo in CAMPOS_KYC
     }
     for campo in CAMPOS_KYC:
         datos.pop(f"img_{campo}", None)
@@ -588,16 +594,19 @@ def listar_verificaciones_para_revision():
                        CONCAT(u.nombres, ' ', u.apellidos) AS nombre_completo,
                        u.rol, v.estado_verificacion, v.fecha_verificacion,
                        v.numero_cedula, v.nacionalidad, v.direccion,
-                       CASE WHEN v.img_documento <> '' THEN 1 ELSE 0 END AS tiene_documento,
-                       CASE WHEN v.img_domicilio <> '' THEN 1 ELSE 0 END AS tiene_domicilio,
-                       CASE WHEN v.img_biometrico <> '' THEN 1 ELSE 0 END AS tiene_biometrico
+                       v.img_documento, v.img_domicilio, v.img_biometrico
                 FROM verificaciones v
                 JOIN usuarios u ON u.id_usuario = v.id_usuario
                 WHERE v.estado_verificacion IN ('PENDIENTE', 'RECHAZADA')
                 ORDER BY FIELD(v.estado_verificacion, 'PENDIENTE', 'RECHAZADA'), v.id_verificacion
                 """
             )
-            verificaciones = [dict(fila) for fila in cur.fetchall()]
+            verificaciones = []
+            for fila in cur.fetchall():
+                item = dict(fila)
+                for campo in CAMPOS_KYC:
+                    item[f"tiene_{campo}"] = 1 if _documento_kyc_disponible(item.pop(f"img_{campo}", None)) else 0
+                verificaciones.append(item)
     finally:
         conn.close()
     return jsonify({"ok": True, "verificaciones": verificaciones})
@@ -752,16 +761,22 @@ def crear_metodo_usuario(id_usuario):
         return jsonify({"ok": False, "error": "Solo puedes registrar métodos para tu propia cuenta"}), 403
 
     data = request.get_json(silent=True) or {}
-    id_metodo_plataforma = data.get("id_metodo_plataforma")
+    raw_metodo = data.get("id_metodo_plataforma")
+    try:
+        id_metodo_plataforma = int(raw_metodo)
+    except (TypeError, ValueError):
+        id_metodo_plataforma = 0
     detalles = (data.get("detalles") or "").strip()
     token_pago = (data.get("token_pago") or "").strip() or None
     token_cobro = (data.get("token_cobro") or "").strip() or None
     es_principal = bool(data.get("es_principal"))
 
-    if not id_metodo_plataforma:
+    if id_metodo_plataforma <= 0:
         return jsonify({"ok": False, "error": "El método de plataforma es obligatorio"}), 400
-    if not detalles:
-        return jsonify({"ok": False, "error": "Los detalles del método son obligatorios"}), 400
+    if not detalles or len(detalles) > 255:
+        return jsonify({"ok": False, "error": "Los detalles del método son obligatorios (máx. 255 caracteres)"}), 400
+    if (token_pago and len(token_pago) > 150) or (token_cobro and len(token_cobro) > 150):
+        return jsonify({"ok": False, "error": "Los tokens no pueden exceder 150 caracteres"}), 400
 
     conn = get_connection()
     try:
@@ -795,7 +810,31 @@ def crear_metodo_usuario(id_usuario):
             except Exception:
                 conn.rollback()
                 raise
-        return jsonify({"ok": True, "id_metodo_usuario": id_metodo_usuario, "mensaje": "Método de pago registrado correctamente"})
+
+            cur.execute(
+                """
+                SELECT
+                    mpu.id_metodo_usuario,
+                    mpu.id_usuario,
+                    mp.id_metodo_plataforma,
+                    mp.nombre AS plataforma,
+                    mp.tipo,
+                    mpu.detalles,
+                    mpu.es_principal
+                FROM metodos_pago_usuario mpu
+                INNER JOIN metodos_plataforma mp
+                    ON mpu.id_metodo_plataforma = mp.id_metodo_plataforma
+                WHERE mpu.id_metodo_usuario = %s
+                """,
+                (id_metodo_usuario,),
+            )
+            metodo_creado = cur.fetchone()
+        return jsonify({
+            "ok": True,
+            "id_metodo_usuario": id_metodo_usuario,
+            "metodo": metodo_creado,
+            "mensaje": "Método de pago registrado correctamente",
+        }), 201
     except pymysql.MySQLError as e:
         return manejar_error_sql(e)
     finally:

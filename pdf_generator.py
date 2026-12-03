@@ -5,23 +5,24 @@ from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
 # ==============================================================================
-# Identidad visual Total Crédito - Paleta clara oficial (+ modo neon opcional)
+# Identidad visual Total Crédito - Paleta Azul Oficial (+ modo neon opcional)
 # ==============================================================================
 
-# Paleta Total Crédito (default / modo claro)
-BG = (247, 250, 248)        # #F7FAF8 fondo de página
+# Paleta Total Crédito (default / modo azul claro coherente con brand.css y styles.css)
+BG = (245, 247, 251)        # #F5F7FB fondo de página
 CARD = (255, 255, 255)      # #FFFFFF tarjetas
-CARD_ALT = (238, 245, 240)  # #EEF5F0 filas alternas
-HEADER_BG = (232, 248, 237) # #E8F8ED cabecera de tablas
-BORDER = (225, 233, 227)    # #E1E9E3 bordes
-TEXT = (23, 38, 29)         # #17261D texto principal
-MUTED = (109, 120, 112)     # #6D7870 texto secundario
-GREEN = (32, 180, 72)       # #20B448 acento principal / aprobado / entrada
-DARK_GREEN = (23, 59, 38)   # #173B26 verde oscuro (cabeceras / énfasis)
-RED = (220, 38, 38)         # #DC2626 rechazado / salida / cancelado / vencido
-AMBER = (217, 119, 6)       # #D97706 pendiente / parcial / en financiamiento
-BLUE = (37, 99, 235)        # #2563EB informativo
-WHITE = (255, 255, 255)     # #FFFFFF texto sobre badges e isotipo
+CARD_ALT = (244, 247, 252)  # #F4F7FC filas alternas (zebra striping azulado)
+HEADER_BG = (234, 240, 251) # #EAF0FB cabecera de tablas
+BORDER = (220, 227, 238)    # #DCE3EE bordes
+TEXT = (33, 33, 33)         # #212121 texto principal
+MUTED = (92, 92, 92)        # #5C5C5C texto secundario
+BLUE = (46, 89, 198)        # #2E59C6 acento principal (--tc-blue / --primary)
+NAVY = (36, 71, 160)        # #2447A0 azul marino (--tc-blue-hover / cabeceras)
+BLUE_LIGHT = (74, 116, 220) # #4A74DC azul claro (--primary-light)
+SLATE = (71, 85, 105)       # #475569 pizarra neutro para acentos secundarios
+RED = (238, 46, 69)         # #EE2E45 rechazado / salida / cancelado / vencido
+AMBER = (201, 130, 18)      # #C98212 pendiente / parcial / en financiamiento
+WHITE = (255, 255, 255)     # #FFFFFF texto sobre badges
 
 # Paleta NEON (Referencia / modo HUD cyberpunk)
 NEON_BG = (10, 5, 15)       # fondo oscuro neon
@@ -37,7 +38,7 @@ NEON_CYAN = (0, 255, 255)   # cian neón
 NEON_GREEN = (0, 255, 130)  # verde neón
 
 LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                         "static", "assets", "logo-256.jpg")
+                         "static", "assets", "isotipo-dark.svg")
 
 
 def _txt(valor):
@@ -60,12 +61,12 @@ def _color_estado(valor):
     estado = str(valor or "").upper()
     if any(k in estado for k in ("ENTRADA", "APROBAD", "PAGAD", "ACTIVO",
                                  "FINALIZAD", "LIQUIDAD", "COMPLETAD")):
-        return GREEN
+        return BLUE
     if any(k in estado for k in ("SALIDA", "RECHAZAD", "VENCID", "CANCELAD", "ANULAD")):
         return RED
     if any(k in estado for k in ("PENDIENTE", "FINANCIAMIENTO", "PARCIAL", "COMPROMETID")):
         return AMBER
-    return BLUE
+    return NAVY
 
 
 def _color_estado_neon(valor):
@@ -135,22 +136,34 @@ class TotalCreditoPDF(FPDF):
         return MUTED
 
     def _accent(self):
-        """Color acento principal: verde Total Crédito en modo claro, rosa neón en modo neon."""
+        """Color acento principal: azul Total Crédito (#2E59C6) en modo claro, rosa neón en modo neon."""
         if self._usar_neon():
             return NEON_ACCENT
-        return GREEN
+        return BLUE
 
     def _accent_light(self):
-        """Color acento secundario: verde oscuro en modo claro, cian en modo neon."""
+        """Color acento secundario: azul claro (#4A74DC) en modo claro, cian en modo neon."""
         if self._usar_neon():
             return NEON_CYAN
-        return DARK_GREEN
+        return BLUE_LIGHT
+
+    def _navy(self):
+        """Azul marino (#2447A0) para énfasis y métricas."""
+        if self._usar_neon():
+            return NEON_CYAN
+        return NAVY
+
+    def _slate(self):
+        """Pizarra neutro (#475569) para barras secundarias."""
+        if self._usar_neon():
+            return NEON_MUTED
+        return SLATE
 
     def _header_text(self):
-        """Texto de cabecera de tabla: verde oscuro sobre #E8F8ED en modo claro."""
+        """Texto de cabecera de tabla: azul marino (#2447A0) sobre #EAF0FB en modo claro."""
         if self._usar_neon():
             return NEON_ACCENT
-        return DARK_GREEN
+        return NAVY
 
     def _red(self):
         return RED
@@ -158,12 +171,12 @@ class TotalCreditoPDF(FPDF):
     def _green(self):
         if self._usar_neon():
             return NEON_GREEN
-        return GREEN
+        return BLUE
 
     def _blue(self):
         if self._usar_neon():
             return NEON_CYAN
-        return BLUE
+        return NAVY
 
     def _color_estado(self, valor):
         if self._usar_neon():
@@ -182,9 +195,9 @@ class TotalCreditoPDF(FPDF):
         self.set_fill_color(*self._accent())
         self.rect(0, 0, self.w, 1.2, style="F")
 
-        # Marca: isotipo limpio Total Crédito ("TC") o imagen PNG/JPG si existe
+        # Marca: isotipo oficial Total Crédito desde static/assets/isotipo-dark.svg
         if os.path.exists(LOGO_PATH):
-            self.image(LOGO_PATH, x=14, y=9.5, w=11, h=11)
+            self.image(LOGO_PATH, x=14, y=9.2, w=11)
         else:
             self.set_fill_color(*self._accent())
             self.rect(14, 9.5, 11, 11, style="F", round_corners=True, corner_radius=2.6)
@@ -520,9 +533,9 @@ def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="light
 
     pdf.kpis([
         ("Monto solicitado", f"${solicitud['monto_solicitado']:,.2f}", pdf._accent()),
-        ("Total a pagar", f"${solicitud['monto_total_pagar']:,.2f}", pdf._green()),
-        ("Tasa de interés", f"{solicitud['tasa_interes']}%", pdf._blue()),
-        ("Plazo", f"{solicitud['plazo_meses']} meses", pdf._accent_light()),
+        ("Total a pagar", f"${solicitud['monto_total_pagar']:,.2f}", pdf._navy()),
+        ("Tasa de interés", f"{solicitud['tasa_interes']}%", pdf._accent_light()),
+        ("Plazo", f"{solicitud['plazo_meses']} meses", pdf._slate()),
     ])
 
     pdf.seccion(1, "Información general")
@@ -540,7 +553,7 @@ def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="light
             ("Monto faltante", f"${max(float(solicitud['monto_solicitado']) - float(solicitud['monto_cubierto']), 0):,.2f}"),
         ],
         [
-            ("Total pagado", f"${total_pagado:,.2f}", pdf._green()),
+            ("Total pagado", f"${total_pagado:,.2f}", pdf._navy()),
             ("Total pendiente", f"${total_pendiente:,.2f}", pdf._accent()),
         ],
     ])
@@ -617,9 +630,9 @@ def generar_pdf_resumen_plataforma(registros, descripcion_filtro, modo="light"):
 
     pdf.kpis([
         ("Préstamos", f"${tot_prestamos:,.2f}", pdf._accent()),
-        ("Inversiones", f"${tot_inversiones:,.2f}", pdf._green()),
-        ("Pagos de cuotas", f"${tot_pagos:,.2f}", pdf._blue()),
-        ("Comisiones", f"${tot_comisiones:,.2f}", pdf._accent_light()),
+        ("Inversiones", f"${tot_inversiones:,.2f}", pdf._navy()),
+        ("Pagos de cuotas", f"${tot_pagos:,.2f}", pdf._accent_light()),
+        ("Comisiones", f"${tot_comisiones:,.2f}", pdf._slate()),
     ])
 
     pdf.seccion(1, "Detalle de operaciones")
