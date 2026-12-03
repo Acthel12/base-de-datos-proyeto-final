@@ -12,188 +12,171 @@
 <body class="auth-pending register-pending">
 
 <!-- ======================================================================== -->
-<!-- LOGIN (Figma 05 · Login — Desktop)                                       -->
+<!-- LOGIN                                                                    -->
 <!-- ======================================================================== -->
-<div id="loginScreen" class="login-screen">
-  <div class="auth-topbar">
-    <div class="auth-topbar-inner">
-      <a class="brand" href="/" aria-label="TODO Credito, inicio">
-        <img class="tc-logo-nav" src="/static/assets/logo-completo-dark.svg" alt="Todo Credito" />
-      </a>
-      <div class="auth-topbar-actions">
-        <button type="button" class="btn btn-soft" onclick="mostrarRegistro()">Crear cuenta</button>
-      </div>
-    </div>
-  </div>
+<div id="loginScreen" class="login-screen auth-clean-screen" data-theme="light">
+  <a class="auth-back-arrow" href="/" aria-label="Volver al inicio">◀</a>
 
-  <div class="auth-grid">
-    <aside class="login-brand">
-      <h2>Configura tu cuenta y toma el control</h2>
-      <p>
-        Inicia sesión para disfrutar la mejor experiencia en gestión de préstamos e inversiones entre personas.
+  <div class="auth-grid auth-clean-grid">
+    <aside class="auth-brand-col">
+      <img class="auth-logo" src="/static/assets/logo-completo-dark.svg" alt="TODO Credito" />
+
+      <h2 class="tc-heading auth-hero-title">
+        <span>Tu capital,</span>
+        <span class="auth-hero-green">en movimiento.</span>
+      </h2>
+
+      <p class="auth-hero-desc auth-hero-desc-strong">
+        Conectamos personas que necesitan financiamiento con inversionistas que buscan rendimiento. Simple, transparente y en un solo lugar.
       </p>
 
-      <div class="brand-illustration-box">
-        <img src="/static/assets/figma-card-illustration.png" alt="Ilustración de tarjeta segura y finanzas" />
-      </div>
-
-      <ul class="login-features">
-        <li><span class="feature-dot">✓</span> Solicita un préstamo en minutos</li>
-        <li><span class="feature-dot">✓</span> Invierte desde cualquier monto</li>
-        <li><span class="feature-dot">✓</span> Pagos y rendimientos automatizados</li>
+      <ul class="auth-benefits">
+        <li><span class="auth-check" aria-hidden="true">✓</span><span>Solicita un préstamo en minutos</span></li>
+        <li><span class="auth-check" aria-hidden="true">✓</span><span>Invierte desde cualquier monto</span></li>
+        <li><span class="auth-check" aria-hidden="true">✓</span><span>Pagos y rendimientos automatizados</span></li>
       </ul>
-
-      <div class="login-footer">© 2026 TODO Credito · Plataforma de préstamos entre personas</div>
     </aside>
 
     <div class="login-panel">
-      <form id="loginForm" class="login-card" onsubmit="iniciarSesion(event)">
-        <div class="auth-mode-tabs" role="tablist" aria-label="Cambiar modo de acceso">
-          <button type="button" class="auth-tab active" aria-selected="true">Iniciar sesión</button>
-          <button type="button" class="auth-tab" onclick="mostrarRegistro()" aria-selected="false">Crear cuenta</button>
+      <form id="loginForm" class="login-card auth-clean-card" onsubmit="iniciarSesion(event)">
+        <div class="auth-mode-tabs auth-clean-tabs" role="tablist" aria-label="Cambiar modo de acceso">
+          <button type="button" class="auth-tab tc-btn-primary active" aria-selected="true">Iniciar sesión</button>
+          <button type="button" class="auth-tab auth-tab-inactive" onclick="mostrarRegistro()" aria-selected="false">Crear cuenta</button>
         </div>
 
-        <h1>Iniciar sesión</h1>
-        <p class="login-subtitle">Ingresa tus datos para continuar a tu panel.</p>
+        <span class="auth-kicker auth-kicker-green">ACCESO SEGURO</span>
+        <h1 class="tc-heading auth-form-title">Bienvenido de nuevo</h1>
+        <p class="login-subtitle auth-subtitle-blue">Ingresa tus datos para continuar.</p>
 
-        <label for="loginUsuario">Usuario o correo</label>
-        <input type="text" id="loginUsuario" autocomplete="username" placeholder="tu@correo.com" required autofocus />
+        <div class="auth-field">
+          <label for="loginUsuario">USUARIO O CORREO</label>
+          <input type="text" id="loginUsuario" autocomplete="username" placeholder="tu@correo.com" required autofocus />
+        </div>
 
-        <label for="loginPassword">Contraseña</label>
-        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Ingresa tu contraseña" required />
+        <div class="auth-field">
+          <label for="loginPassword">CONTRASEÑA</label>
+          <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Ingresa tu contraseña" required />
+        </div>
 
         <div id="loginError" class="login-error" role="alert"></div>
 
-        <button type="submit" id="loginBtn" class="btn btn-primary login-btn">Iniciar sesión</button>
+        <div class="auth-submit-wrap">
+          <button type="submit" id="loginBtn" class="btn tc-btn-success auth-submit-btn auth-submit-login">Iniciar sesión</button>
+        </div>
 
-        <p class="login-register">¿Aún no tienes cuenta? <button type="button" class="link-btn" onclick="mostrarRegistro()">Crear cuenta</button></p>
-
-        <details class="demo-access">
+        <details class="demo-access auth-demo-clean">
           <summary>Accesos de demostración</summary>
           <ul>
-            <li><code>juan_sol</code> / <code>juan123</code> — Solicitante</li>
-            <li><code>roand_inv</code> / <code>roand123</code> — Inversionista</li>
-            <li><code>admin_sys</code> / <code>admin123</code> — Administrador</li>
+            <li><code class="tc-code">juan_sol</code> / <code class="tc-code">juan123</code> — Solicitante</li>
+            <li><code class="tc-code">roand_inv</code> / <code class="tc-code">roand123</code> — Inversionista</li>
+            <li><code class="tc-code">admin_sys</code> / <code class="tc-code">admin123</code> — Administrador</li>
           </ul>
         </details>
-
-        <p class="login-back"><a href="/">← Volver al inicio</a></p>
-        <p class="login-legal">Al continuar aceptas los términos y la política de privacidad.</p>
       </form>
     </div>
   </div>
 </div>
 
 <!-- ======================================================================== -->
-<!-- REGISTRO (Figma 06 · Register — Desktop)                                 -->
+<!-- REGISTRO                                                                 -->
 <!-- ======================================================================== -->
-<div id="registerScreen" class="login-screen" hidden>
-  <div class="auth-topbar">
-    <div class="auth-topbar-inner">
-      <a class="brand" href="/" aria-label="TODO Credito, inicio">
-        <img class="tc-logo-nav" src="/static/assets/logo-completo-dark.svg" alt="TODO Credito" />
-      </a>
-      <div class="auth-topbar-actions">
-        <button type="button" class="btn btn-soft" onclick="mostrarLogin()">Iniciar sesión</button>
-      </div>
-    </div>
-  </div>
+<div id="registerScreen" class="login-screen auth-clean-screen" data-theme="light" hidden>
+  <a class="auth-back-arrow" href="/" aria-label="Volver al inicio">◀</a>
 
-  <div class="auth-grid">
-    <aside class="login-brand">
-      <h2>Empieza hoy,<br />crece con nosotros</h2>
-      <p>
+  <div class="auth-grid auth-clean-grid">
+    <aside class="auth-brand-col">
+      <img class="auth-logo" src="/static/assets/logo-completo-dark.svg" alt="TODO Credito" />
+
+      <h2 class="tc-heading auth-hero-title">
+        <span class="auth-hero-blue">Empieza hoy,</span>
+        <span>crece con nosotros.</span>
+      </h2>
+
+      <p class="auth-hero-desc auth-hero-desc-muted">
         Crea tu cuenta para solicitar financiamiento o hacer crecer tu capital con inversiones entre personas.
       </p>
 
-      <div class="brand-illustration-box">
-        <img src="/static/assets/figma-card-illustration.png" alt="Ilustración de tarjeta segura y finanzas" />
-      </div>
-
-      <ul class="login-features">
-        <li><span class="feature-dot">✓</span> Registro en unos minutos</li>
-        <li><span class="feature-dot">✓</span> Billetera digital incluida</li>
-        <li><span class="feature-dot">✓</span> Operaciones con verificación de identidad</li>
+      <ul class="auth-benefits">
+        <li><span class="auth-check" aria-hidden="true">✓</span><span>Registro en unos minutos</span></li>
+        <li><span class="auth-check" aria-hidden="true">✓</span><span>Billetera digital incluida</span></li>
+        <li><span class="auth-check" aria-hidden="true">✓</span><span>Operaciones con verificación de identidad</span></li>
       </ul>
-
-      <div class="login-footer">© 2026 TODO Credito · Plataforma de préstamos entre personas</div>
     </aside>
 
     <div class="login-panel">
-      <form id="registerForm" class="login-card register-card" onsubmit="registrarUsuario(event)">
-        <div class="auth-mode-tabs" role="tablist" aria-label="Cambiar modo de acceso">
-          <button type="button" class="auth-tab" onclick="mostrarLogin()" aria-selected="false">Iniciar sesión</button>
-          <button type="button" class="auth-tab active" aria-selected="true">Crear cuenta</button>
+      <form id="registerForm" class="login-card register-card auth-clean-card" onsubmit="registrarUsuario(event)">
+        <div class="auth-mode-tabs auth-clean-tabs auth-clean-tabs-reg" role="tablist" aria-label="Cambiar modo de acceso">
+          <button type="button" class="auth-tab auth-tab-inactive" onclick="mostrarLogin()" aria-selected="false">Iniciar sesión</button>
+          <button type="button" class="auth-tab tc-btn-primary active" aria-selected="true">Crear cuenta</button>
         </div>
 
-        <h1>Crear cuenta</h1>
-        <p class="login-subtitle">Completa tus datos para unirte a TODO Credito.</p>
+        <span class="auth-kicker auth-kicker-blue">NUEVA CUENTA</span>
+        <h1 class="tc-heading auth-form-title">Crea tu cuenta</h1>
+        <p class="login-subtitle auth-subtitle-green">Completa tus datos para unirte a TODO Credito.</p>
 
-        <div class="form-row">
-          <div>
-            <label for="regNombres">Nombres</label>
+        <div class="register-grid-2">
+          <div class="auth-field">
+            <label for="regNombres">NOMBRES</label>
             <input id="regNombres" type="text" autocomplete="given-name" placeholder="Tus nombres" maxlength="100" required />
           </div>
-          <div>
-            <label for="regApellidos">Apellidos</label>
+          <div class="auth-field">
+            <label for="regApellidos">APELLIDOS</label>
             <input id="regApellidos" type="text" autocomplete="family-name" placeholder="Tus apellidos" maxlength="100" required />
           </div>
-        </div>
 
-        <div class="form-row">
-          <div>
-            <label for="regUsuario">Usuario</label>
+          <div class="auth-field">
+            <label for="regUsuario">USUARIO</label>
             <input id="regUsuario" type="text" autocomplete="username" placeholder="Nombre de usuario" maxlength="50" required />
           </div>
-          <div>
-            <label for="regTelefono">Teléfono</label>
+          <div class="auth-field">
+            <label for="regTelefono">TELÉFONO</label>
             <input id="regTelefono" type="tel" autocomplete="tel" placeholder="Ej. 04121234567" maxlength="20" required />
           </div>
-        </div>
 
-        <label for="regEmail">Correo electrónico</label>
-        <input id="regEmail" type="email" autocomplete="email" placeholder="tu@correo.com" maxlength="120" required />
+          <div class="auth-field auth-field-full">
+            <label for="regEmail">CORREO ELECTRÓNICO</label>
+            <input id="regEmail" type="email" autocomplete="email" placeholder="tu@correo.com" maxlength="120" required />
+          </div>
 
-        <label for="regRol">¿Qué quieres hacer en TODO Credito?</label>
-        <select id="regRol" required>
-          <option value="SOLICITANTE">Solicitar préstamos</option>
-          <option value="INVERSIONISTA">Invertir</option>
-        </select>
+          <div class="auth-field auth-field-full">
+            <label for="regDireccion">DIRECCIÓN</label>
+            <input id="regDireccion" type="text" autocomplete="street-address" placeholder="Tu dirección de residencia" maxlength="500" required />
+          </div>
 
-        <div class="form-row">
-          <div>
-            <label for="regPassword">Contraseña</label>
+          <div class="auth-field">
+            <label for="regCedula">NÚMERO DE CÉDULA</label>
+            <input id="regCedula" type="text" placeholder="Ej. 12345678" maxlength="25" required />
+          </div>
+          <div class="auth-field">
+            <label for="regNacionalidad">NACIONALIDAD</label>
+            <input id="regNacionalidad" type="text" autocomplete="country-name" placeholder="Ej. Venezolana" maxlength="50" required />
+          </div>
+
+          <div class="auth-field auth-field-full">
+            <label for="regRol">¿QUÉ QUIERES HACER?</label>
+            <select id="regRol" required>
+              <option value="SOLICITANTE">Solicitar préstamos</option>
+              <option value="INVERSIONISTA">Invertir</option>
+            </select>
+          </div>
+
+          <div class="auth-field">
+            <label for="regPassword">CONTRASEÑA</label>
             <input id="regPassword" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" minlength="8" maxlength="128" required />
           </div>
-          <div>
-            <label for="regConfirmar">Confirmar contraseña</label>
+          <div class="auth-field">
+            <label for="regConfirmar">CONFIRMAR CONTRASEÑA</label>
             <input id="regConfirmar" type="password" autocomplete="new-password" placeholder="Repite tu contraseña" minlength="8" maxlength="128" required />
           </div>
         </div>
 
-        <div class="register-kyc">
-          <div class="form-row">
-            <div>
-              <label for="regCedula">Número de cédula</label>
-              <input id="regCedula" type="text" placeholder="Ej. 12345678" maxlength="25" required />
-            </div>
-            <div>
-              <label for="regNacionalidad">Nacionalidad</label>
-              <input id="regNacionalidad" type="text" autocomplete="country-name" placeholder="Ej. Venezolana" maxlength="50" required />
-            </div>
-          </div>
-          <label for="regDireccion">Dirección</label>
-          <input id="regDireccion" type="text" autocomplete="street-address" placeholder="Tu dirección de residencia" maxlength="500" required />
-          <p class="register-hint">Tus documentos serán requeridos durante la verificación de identidad.</p>
-        </div>
-
         <div id="registerError" class="login-error" role="alert"></div>
 
-        <button type="submit" id="registerBtn" class="btn btn-primary login-btn">Crear cuenta</button>
-        <p class="login-register">¿Ya tienes cuenta? <button type="button" class="link-btn" onclick="mostrarLogin()">Inicia sesión</button></p>
-        <p class="login-back"><a href="/">← Volver al inicio</a></p>
+        <div class="auth-submit-wrap">
+          <button type="submit" id="registerBtn" class="btn tc-btn-primary auth-submit-btn auth-submit-register">Crear cuenta</button>
+        </div>
 
-        <p class="login-legal">Al registrarte aceptas los términos y la política de privacidad.</p>
+        <p class="login-register auth-login-link">¿Ya tienes cuenta? <button type="button" class="link-btn" onclick="mostrarLogin()">Inicia sesión</button></p>
       </form>
     </div>
   </div>

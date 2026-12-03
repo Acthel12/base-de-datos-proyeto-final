@@ -602,49 +602,90 @@ main {
 }
 
 /* ==========================================================================
-   STEPS
+   STEPS (How it works)
    ========================================================================== */
+.steps-section {
+  background: var(--tc-bg-surface);
+  font-family: var(--font-body);
+  border-radius: var(--tc-radius-lg);
+}
+
+.steps-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 72px 24px;
+}
+
+.steps-logo {
+  height: 84px;
+  width: auto;
+  display: block;
+  margin: 0 auto 36px;
+}
+
+.steps-kicker {
+  display: inline-block;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--tc-blue);
+  margin-bottom: 8px;
+}
+
+.steps-title {
+  color: var(--tc-carbon);
+  font-size: clamp(1.9rem, 3.5vw, 2.65rem);
+  line-height: 1.15;
+  margin: 0 0 10px;
+}
+
+.steps-subtitle {
+  color: var(--tc-text-muted);
+  font-size: 0.98rem;
+  margin: 0 0 32px;
+}
+
 .steps {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: 24px;
 }
 
 .steps li {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 28px;
+  background: var(--tc-bg-surface);
+  border: 1px solid rgba(33, 33, 33, 0.1);
+  border-radius: var(--tc-radius-md);
+  padding: 26px;
 }
 
 .step-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 9px;
-  background: var(--surface-2);
-  color: var(--primary);
+  background: var(--tc-blue-soft);
+  color: var(--tc-blue);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.25rem;
+  padding: 8px 14px;
+  border-radius: var(--tc-radius-sm);
   margin-bottom: 18px;
 }
 
 .steps h3 {
-  margin: 0 0 8px;
-  font-size: 1.18rem;
-  font-weight: 600;
-  color: var(--text);
+  margin: 0 0 10px;
+  color: var(--tc-carbon);
+  font-size: 1.15rem;
 }
 
 .steps p {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.95rem;
+  color: var(--tc-text-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
 }
 
 /* ==========================================================================
