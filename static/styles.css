@@ -602,6 +602,7 @@ textarea:focus {
    ========================================================================== */
 .table-wrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -656,6 +657,69 @@ th.acciones-col, td.acciones-col, td.acciones-td {
 
 .table-actions-center {
   justify-content: center;
+}
+
+/* Tabla Movimientos de billetera: ajuste compacto sin recortes y columnas centradas */
+.table-movimientos {
+  width: 100%;
+  font-size: 0.78rem;
+}
+
+.table-movimientos thead th,
+.table-movimientos tbody td,
+.table-movimientos th.num,
+.table-movimientos td.num,
+.table-movimientos th.acciones-col,
+.table-movimientos td.acciones-col,
+.table-movimientos td.acciones-td {
+  text-align: center;
+  vertical-align: middle;
+  padding: 12px 8px;
+}
+
+.table-movimientos thead th {
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.table-movimientos th:nth-child(3),
+.table-movimientos td:nth-child(3) {
+  font-size: 0.72rem;
+  max-width: 136px;
+  overflow-wrap: anywhere;
+}
+
+.table-movimientos th:nth-child(8),
+.table-movimientos td:nth-child(8) {
+  min-width: 150px;
+  max-width: 240px;
+  line-height: 1.35;
+}
+
+.table-movimientos th:nth-child(9),
+.table-movimientos td.col-fecha {
+  min-width: 104px;
+  white-space: nowrap;
+}
+
+.table-movimientos .fecha-linea {
+  display: block;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.table-movimientos .fecha-hora {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.table-movimientos .table-actions {
+  justify-content: center;
+}
+
+.table-movimientos .badge,
+.table-movimientos [class^="b-"] {
+  margin: 0 auto;
 }
 
 .muted-dash {
