@@ -198,13 +198,6 @@ class TotalCreditoPDF(FPDF):
         # Marca: isotipo oficial Total Crédito desde static/assets/isotipo-dark.svg
         if os.path.exists(LOGO_PATH):
             self.image(LOGO_PATH, x=14, y=9.2, w=11)
-        else:
-            self.set_fill_color(*self._accent())
-            self.rect(14, 9.5, 11, 11, style="F", round_corners=True, corner_radius=2.6)
-            self.set_font("Helvetica", "B", 9.5)
-            self.set_text_color(*(self._bg() if self._usar_neon() else WHITE))
-            self.set_xy(14, 11.1)
-            self.cell(11, 7, "TC", align="C")
 
         self.set_xy(28, 9.8)
         self.set_font("Helvetica", "B", 13)
