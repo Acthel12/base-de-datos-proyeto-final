@@ -1,22 +1,22 @@
 :root {
-  --bg: #f7faf8;
-  --bg-deep: #eef5f0;
+  --bg: #f5f5f5;
+  --bg-deep: #ebebeb;
   --card: #ffffff;
   --surface: #ffffff;
-  --surface-2: #e8f8ed;
-  --border: #e1e9e3;
-  --border-strong: #cddbd1;
-  --text: #17261d;
-  --muted: #6d7870;
-  --primary: #20b448;
-  --primary-hover: #1a9a3d;
+  --surface-2: rgba(46, 89, 198, 0.1);
+  --border: rgba(33, 33, 33, 0.12);
+  --border-strong: rgba(33, 33, 33, 0.22);
+  --text: #212121;
+  --muted: #5c5c5c;
+  --primary: #2e59c6;
+  --primary-hover: #2447a0;
   --primary-contrast: #ffffff;
-  --accent-dark: #173b26;
-  --accent-mint: #c8e7d2;
+  --accent-dark: #212121;
+  --accent-mint: #d4dceb;
   --radius: 8px;
   --radius-lg: 16px;
   --radius-xl: 28px;
-  --shadow: 0 8px 28px rgba(23, 38, 29, 0.05);
+  --shadow: 0 8px 28px rgba(33, 33, 33, 0.06);
   --container: 1280px;
 }
 
@@ -25,16 +25,21 @@
 html {
   color-scheme: light;
   scroll-behavior: smooth;
+  font-size: 130%;
 }
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: 16px;
+  font-family: var(--font-body, 'Arimo', system-ui, -apple-system, sans-serif);
+  font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display, 'Arimo', system-ui, -apple-system, sans-serif);
 }
 
 img { display: block; max-width: 100%; height: auto; }
@@ -184,7 +189,7 @@ a { color: inherit; text-decoration: none; }
 }
 .btn-primary:hover {
   background: var(--primary-hover);
-  box-shadow: 0 8px 20px rgba(32, 180, 72, 0.22);
+  box-shadow: 0 8px 20px rgba(46, 89, 198, 0.22);
 }
 
 .btn-soft {
