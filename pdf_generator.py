@@ -5,10 +5,10 @@ from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
 # ==============================================================================
-# Identidad visual Total Crédito - Paleta Azul Oficial (+ modo neon opcional)
+# Identidad visual TODO Credito - Paleta Azul Oficial (+ modo neon opcional)
 # ==============================================================================
 
-# Paleta Total Crédito (default / modo azul claro coherente con brand.css y styles.css)
+# Paleta TODO Credito (default / modo azul claro coherente con brand.css y styles.css)
 BG = (245, 247, 251)        # #F5F7FB fondo de página
 CARD = (255, 255, 255)      # #FFFFFF tarjetas
 CARD_ALT = (244, 247, 252)  # #F4F7FC filas alternas (zebra striping azulado)
@@ -82,8 +82,8 @@ def _color_estado_neon(valor):
     return NEON_ACCENT
 
 
-class TotalCreditoPDF(FPDF):
-    """Documento A4 con la identidad visual de la plataforma Total Crédito.
+class TodoCreditoPDF(FPDF):
+    """Documento A4 con la identidad visual de la plataforma TODO Credito.
     Soporta modo claro oficial (default) y neon (opcional)."""
 
     def __init__(self, etiqueta="DOCUMENTO", modo="light"):
@@ -136,7 +136,7 @@ class TotalCreditoPDF(FPDF):
         return MUTED
 
     def _accent(self):
-        """Color acento principal: azul Total Crédito (#2E59C6) en modo claro, rosa neón en modo neon."""
+        """Color acento principal: azul TODO Credito (#2E59C6) en modo claro, rosa neón en modo neon."""
         if self._usar_neon():
             return NEON_ACCENT
         return BLUE
@@ -195,21 +195,14 @@ class TotalCreditoPDF(FPDF):
         self.set_fill_color(*self._accent())
         self.rect(0, 0, self.w, 1.2, style="F")
 
-        # Marca: isotipo oficial Total Crédito desde static/assets/isotipo-dark.svg
+        # Marca: isotipo oficial TODO Credito desde static/assets/isotipo-dark.svg
         if os.path.exists(LOGO_PATH):
             self.image(LOGO_PATH, x=14, y=9.2, w=11)
-        else:
-            self.set_fill_color(*self._accent())
-            self.rect(14, 9.5, 11, 11, style="F", round_corners=True, corner_radius=2.6)
-            self.set_font("Helvetica", "B", 9.5)
-            self.set_text_color(*(self._bg() if self._usar_neon() else WHITE))
-            self.set_xy(14, 11.1)
-            self.cell(11, 7, "TC", align="C")
 
         self.set_xy(28, 9.8)
         self.set_font("Helvetica", "B", 13)
         self.set_text_color(*self._text())
-        self.cell(50, 6, _txt("Total Crédito"), align="L")
+        self.cell(50, 6, _txt("TODO Credito"), align="L")
 
         self.set_xy(28, 15.8)
         self.set_font("Helvetica", "B", 5.8)
@@ -244,7 +237,7 @@ class TotalCreditoPDF(FPDF):
         self.set_y(self.h - 13)
         self.set_font("Helvetica", "", 6.4)
         self.set_text_color(*self._muted())
-        self.cell(0, 4, _txt("Total Crédito · Documento generado automáticamente"), align="L")
+        self.cell(0, 4, _txt("TODO Credito · Documento generado automáticamente"), align="L")
 
         self.set_y(self.h - 13)
         self.cell(0, 4, _txt(f"Página {self.page_no()} de {{nb}}"), align="R")
@@ -424,7 +417,7 @@ class TotalCreditoPDF(FPDF):
 
 
 # Alias de compatibilidad
-NexoPDF = TotalCreditoPDF
+NexoPDF = TodoCreditoPDF
 
 
 # ==============================================================================
@@ -433,7 +426,7 @@ NexoPDF = TotalCreditoPDF
 
 def generar_pdf_comprobante(movimiento, modo="light"):
     """Genera un comprobante de operación individual."""
-    pdf = TotalCreditoPDF("COMPROBANTE", modo=modo)
+    pdf = TodoCreditoPDF("COMPROBANTE", modo=modo)
     pdf.add_page()
     pdf.titulo_documento(
         "Comprobante de operación",
@@ -500,7 +493,7 @@ def generar_pdf_comprobante(movimiento, modo="light"):
     pdf.nota("Concepto", movimiento["concepto"])
 
     pdf.nota_final(
-        "Este comprobante certifica la operación registrada en la plataforma Total Crédito. "
+        "Este comprobante certifica la operación registrada en la plataforma TODO Credito. "
         "Consérvalo como respaldo de tu movimiento."
     )
 
@@ -522,7 +515,7 @@ def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="light
     total_pagado = sum(float(c["monto_pagado"] or 0) for c in cuotas)
     total_pendiente = sum(pendiente_cuota(c) for c in cuotas)
 
-    pdf = TotalCreditoPDF("FICHA DE PRÉSTAMO", modo=modo)
+    pdf = TodoCreditoPDF("FICHA DE PRÉSTAMO", modo=modo)
     pdf.add_page()
     pdf.titulo_documento(
         "Ficha del préstamo",
@@ -607,7 +600,7 @@ def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="light
         pdf.tabla(columnas, filas)
 
     pdf.nota_final(
-        "Documento informativo generado por Total Crédito. Las cifras corresponden a la "
+        "Documento informativo generado por TODO Credito. Las cifras corresponden a la "
         "información registrada en la plataforma al momento de la descarga."
     )
 
@@ -619,7 +612,7 @@ def generar_pdf_prestamo_completo(solicitud, inversionistas, cuotas, modo="light
 
 def generar_pdf_resumen_plataforma(registros, descripcion_filtro, modo="light"):
     """Genera un reporte consolidado filtrado de la plataforma."""
-    pdf = TotalCreditoPDF("REPORTE CONSOLIDADO", modo=modo)
+    pdf = TodoCreditoPDF("REPORTE CONSOLIDADO", modo=modo)
     pdf.add_page()
     pdf.titulo_documento("Reporte consolidado", descripcion_filtro)
 
@@ -660,7 +653,7 @@ def generar_pdf_resumen_plataforma(registros, descripcion_filtro, modo="light"):
     pdf.tabla(columnas, filas)
 
     pdf.nota_final(
-        f"Total de registros incluidos: {len(registros)}. Reporte generado por Total Crédito "
+        f"Total de registros incluidos: {len(registros)}. Reporte generado por TODO Credito "
         "con los filtros indicados en el encabezado."
     )
 
